@@ -1,17 +1,23 @@
 package com.sanjiu.voxelhorizon.core;
 
-/** One sampled 32^3 LOD section with its world base coordinates. */
+/** One sampled LOD section with its world base coordinates and render scale. */
 public final class LodSection {
 
     public final int baseX;
     public final int baseY;
     public final int baseZ;
     public final LodMesh mesh;
+    public final int scale;
 
     public LodSection(int baseX, int baseY, int baseZ, LodMesh mesh) {
+        this(baseX, baseY, baseZ, mesh, 1);
+    }
+
+    public LodSection(int baseX, int baseY, int baseZ, LodMesh mesh, int scale) {
         this.baseX = baseX;
         this.baseY = baseY;
         this.baseZ = baseZ;
         this.mesh = mesh;
+        this.scale = scale;
     }
 }

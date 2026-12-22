@@ -52,6 +52,16 @@ class LodMeshBufferTest {
     }
 
     @Test
+    void appliesScaleToLocalCoordinates() {
+        VoxelizedSection s = new VoxelizedSection();
+        s.setStateId(10, 11, 12, VoxelizedSection.stateId(1, 0));
+        LodMeshBuffer b = LodMeshBuffer.pack(LodMeshBuilder.build(s), 100, 200, 300, 2, null);
+        assertEquals(122.0f, b.vertex(0, 0));
+        assertEquals(222.0f, b.vertex(0, 1));
+        assertEquals(324.0f, b.vertex(0, 2));
+    }
+
+    @Test
     void fullSectionPacksExpectedVertexCount() {
         VoxelizedSection s = new VoxelizedSection();
         for (int i = 0; i < VoxelizedSection.VOLUME; i++) s.data()[i] = VoxelizedSection.stateId(1, 0);

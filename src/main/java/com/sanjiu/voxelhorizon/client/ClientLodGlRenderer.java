@@ -48,7 +48,7 @@ public final class ClientLodGlRenderer {
             int totalVertices = 0;
             for (LodSection section : sections) {
                 LodMeshBuffer packed = LodMeshBuffer
-                    .pack(section.mesh, section.baseX, section.baseY, section.baseZ, lookup);
+                    .pack(section.mesh, section.baseX, section.baseY, section.baseZ, section.scale, lookup);
                 int vbo = GL15.glGenBuffers();
                 GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vbo);
                 GL15.glBufferData(GL15.GL_ARRAY_BUFFER, packed.asFloatBuffer(), GL15.GL_STATIC_DRAW);

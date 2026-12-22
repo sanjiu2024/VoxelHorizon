@@ -21,6 +21,11 @@ public final class LodMeshBuffer {
     }
 
     public static LodMeshBuffer pack(LodMesh mesh, int baseX, int baseY, int baseZ, LodTextureLookup lookup) {
+        return pack(mesh, baseX, baseY, baseZ, 1, lookup);
+    }
+
+    public static LodMeshBuffer pack(LodMesh mesh, int baseX, int baseY, int baseZ, int scale,
+        LodTextureLookup lookup) {
         int count = mesh.count * 4;
         float[] v = new float[count * FLOATS_PER_VERTEX];
         int pos = 0;
@@ -37,42 +42,48 @@ public final class LodMeshBuffer {
             float[] c = shadeFor(face, sky, blockLight);
             float[] uv = lookup == null ? new float[] { 0, 0, 0, 0 } : lookup.uv(block, meta, face);
             float u0 = uv[0], u1 = uv[1], v0 = uv[2], v1 = uv[3];
+            double x0 = baseX + x * (double) scale;
+            double x1 = x0 + scale;
+            double y0 = baseY + y * (double) scale;
+            double y1 = y0 + scale;
+            double z0 = baseZ + z * (double) scale;
+            double z1 = z0 + scale;
             switch (face) {
                 case 0:
-                    put(v, pos, baseX + x + 1, baseY + y, baseZ + z, c, u0, v0);
-                    put(v, pos + 9, baseX + x + 1, baseY + y, baseZ + z + 1, c, u1, v0);
-                    put(v, pos + 18, baseX + x + 1, baseY + y + 1, baseZ + z + 1, c, u1, v1);
-                    put(v, pos + 27, baseX + x + 1, baseY + y + 1, baseZ + z, c, u0, v1);
+                    put(v, pos, x1, y0, z0, c, u0, v0);
+                    put(v, pos + 9, x1, y0, z1, c, u1, v0);
+                    put(v, pos + 18, x1, y1, z1, c, u1, v1);
+                    put(v, pos + 27, x1, y1, z0, c, u0, v1);
                     break;
                 case 1:
-                    put(v, pos, baseX + x, baseY + y, baseZ + z, c, u0, v1);
-                    put(v, pos + 9, baseX + x, baseY + y + 1, baseZ + z, c, u0, v0);
-                    put(v, pos + 18, baseX + x, baseY + y + 1, baseZ + z + 1, c, u1, v0);
-                    put(v, pos + 27, baseX + x, baseY + y, baseZ + z + 1, c, u1, v1);
+                    put(v, pos, x0, y0, z0, c, u0, v1);
+                    put(v, pos + 9, x0, y1, z0, c, u0, v0);
+                    put(v, pos + 18, x0, y1, z1, c, u1, v0);
+                    put(v, pos + 27, x0, y0, z1, c, u1, v1);
                     break;
                 case 2:
-                    put(v, pos, baseX + x, baseY + y + 1, baseZ + z, c, u0, v0);
-                    put(v, pos + 9, baseX + x, baseY + y + 1, baseZ + z + 1, c, u0, v1);
-                    put(v, pos + 18, baseX + x + 1, baseY + y + 1, baseZ + z + 1, c, u1, v1);
-                    put(v, pos + 27, baseX + x + 1, baseY + y + 1, baseZ + z, c, u1, v0);
+                    put(v, pos, x0, y1, z0, c, u0, v0);
+                    put(v, pos + 9, x0, y1, z1, c, u0, v1);
+                    put(v, pos + 18, x1, y1, z1, c, u1, v1);
+                    put(v, pos + 27, x1, y1, z0, c, u1, v0);
                     break;
                 case 3:
-                    put(v, pos, baseX + x, baseY + y, baseZ + z, c, u0, v0);
-                    put(v, pos + 9, baseX + x + 1, baseY + y, baseZ + z, c, u1, v0);
-                    put(v, pos + 18, baseX + x + 1, baseY + y, baseZ + z + 1, c, u1, v1);
-                    put(v, pos + 27, baseX + x, baseY + y, baseZ + z + 1, c, u0, v1);
+                    put(v, pos, x0, y0, z0, c, u0, v0);
+                    put(v, pos + 9, x1, y0, z0, c, u1, v0);
+                    put(v, pos + 18, x1, y0, z1, c, u1, v1);
+                    put(v, pos + 27, x0, y0, z1, c, u0, v1);
                     break;
                 case 4:
-                    put(v, pos, baseX + x, baseY + y, baseZ + z + 1, c, u0, v0);
-                    put(v, pos + 9, baseX + x + 1, baseY + y, baseZ + z + 1, c, u1, v0);
-                    put(v, pos + 18, baseX + x + 1, baseY + y + 1, baseZ + z + 1, c, u1, v1);
-                    put(v, pos + 27, baseX + x, baseY + y + 1, baseZ + z + 1, c, u0, v1);
+                    put(v, pos, x0, y0, z1, c, u0, v0);
+                    put(v, pos + 9, x1, y0, z1, c, u1, v0);
+                    put(v, pos + 18, x1, y1, z1, c, u1, v1);
+                    put(v, pos + 27, x0, y1, z1, c, u0, v1);
                     break;
                 case 5:
-                    put(v, pos, baseX + x, baseY + y, baseZ + z, c, u0, v1);
-                    put(v, pos + 9, baseX + x, baseY + y + 1, baseZ + z, c, u0, v0);
-                    put(v, pos + 18, baseX + x + 1, baseY + y + 1, baseZ + z, c, u1, v0);
-                    put(v, pos + 27, baseX + x + 1, baseY + y, baseZ + z, c, u1, v1);
+                    put(v, pos, x0, y0, z0, c, u0, v1);
+                    put(v, pos + 9, x0, y1, z0, c, u0, v0);
+                    put(v, pos + 18, x1, y1, z0, c, u1, v0);
+                    put(v, pos + 27, x1, y0, z0, c, u1, v1);
                     break;
                 default:
                     break;
