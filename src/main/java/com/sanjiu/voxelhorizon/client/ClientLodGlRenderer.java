@@ -38,7 +38,7 @@ public final class ClientLodGlRenderer {
 
     @SubscribeEvent
     public void onRenderWorldLast(RenderWorldLastEvent event) {
-        List<LodSection> sections = ClientWorldProbe.getSampledSections();
+        List<LodSection> sections = ClientWorldProbe.getRenderSections();
         if (sections == null || sections.isEmpty()) return;
 
         if (sections != uploadedSource) {

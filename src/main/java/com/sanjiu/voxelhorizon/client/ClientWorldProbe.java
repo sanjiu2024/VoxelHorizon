@@ -25,8 +25,11 @@ import cpw.mods.fml.common.gameevent.TickEvent;
 public final class ClientWorldProbe {
 
     private static final int RESAMPLE_COOLDOWN_TICKS = 20;
+    private static final int SAMPLE_RADIUS_SECTIONS = 2;
+    private static final double RENDER_DISTANCE_BLOCKS = 80.0;
 
     private static List<LodSection> sampledSections = Collections.emptyList();
+    private static List<LodSection> renderSections = Collections.emptyList();
     private static LodSection sampledCenter;
 
     private int ticksInWorld;
@@ -39,6 +42,10 @@ public final class ClientWorldProbe {
 
     public static List<LodSection> getSampledSections() {
         return sampledSections;
+    }
+
+    public static List<LodSection> getRenderSections() {
+        return renderSections;
     }
 
     public static LodSection getSampledCenter() {
@@ -56,6 +63,7 @@ public final class ClientWorldProbe {
             lastBaseY = Integer.MIN_VALUE;
             lastCenterZ = Integer.MIN_VALUE;
             sampledSections = Collections.emptyList();
+            renderSections = Collections.emptyList();
             sampledCenter = null;
             autoMoveTried = false;
             if (!autoWorldTried && mc.currentScreen instanceof GuiMainMenu
@@ -103,12 +111,13 @@ public final class ClientWorldProbe {
     private void sample(Minecraft mc, int px, int py, int pz, int centerX, int baseY, int centerZ) {
         try {
             List<LodSection> sections = new ArrayList<LodSection>();
+            List<LodSection> visible = new ArrayList<LodSection>();
             LodSection center = null;
             int nonEmpty = 0;
             int nonAirTotal = 0;
             int quadsTotal = 0;
-            for (int dz = -1; dz <= 1; dz++) {
-                for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -SAMPLE_RADIUS_SECTIONS; dz <= SAMPLE_RADIUS_SECTIONS; dz++) {
+                for (int dx = -SAMPLE_RADIUS_SECTIONS; dx <= SAMPLE_RADIUS_SECTIONS; dx++) {
                     int bx = (centerX + dx) * 32;
                     int bz = (centerZ + dz) * 32;
                     VoxelizedSection section = WorldLodSampler.sample(mc.theWorld, bx, baseY, bz);
@@ -119,22 +128,31 @@ public final class ClientWorldProbe {
                     if (mesh.count == 0) continue;
                     LodSection lodSection = new LodSection(bx, baseY, bz, mesh);
                     sections.add(lodSection);
+                    double ddx = bx + 16.0 - px;
+                    double ddy = baseY + 16.0 - py;
+                    double ddz = bz + 16.0 - pz;
+                    if (ddx * ddx + ddy * ddy + ddz * ddz <= RENDER_DISTANCE_BLOCKS * RENDER_DISTANCE_BLOCKS) {
+                        visible.add(lodSection);
+                    }
                     if (dx == 0 && dz == 0) center = lodSection;
                     nonEmpty++;
                     quadsTotal += mesh.count;
                 }
             }
             sampledSections = sections;
+            renderSections = visible;
             sampledCenter = center;
             lastCenterX = centerX;
             lastBaseY = baseY;
             lastCenterZ = centerZ;
             cooldown = RESAMPLE_COOLDOWN_TICKS;
             VoxelHorizon.LOG.info(
-                "VoxelHorizon world probe: PASS center={},{},{} sampled=9 nonEmpty={} nonAir={} quads={} playerBlock={}",
+                "VoxelHorizon world probe: PASS center={},{},{} sampled={} visible={} nonEmpty={} nonAir={} quads={} playerBlock={}",
                 centerX * 32,
                 baseY,
                 centerZ * 32,
+                (SAMPLE_RADIUS_SECTIONS * 2 + 1) * (SAMPLE_RADIUS_SECTIONS * 2 + 1),
+                visible.size(),
                 nonEmpty,
                 nonAirTotal,
                 quadsTotal,
