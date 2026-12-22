@@ -1,7 +1,7 @@
 package com.sanjiu.voxelhorizon.core;
 
 /** A 16 x 16 x 16 source snapshot (one 1.7.10 chunk section before 32^3 conversion). */
-public final class SectionSnapshot {
+public final class SectionSnapshot implements SectionSource {
 
     public static final int SIZE = 16;
     public static final int VOLUME = SIZE * SIZE * SIZE;
@@ -63,5 +63,21 @@ public final class SectionSnapshot {
 
     public void setSkyLight(int x, int y, int z, int value) {
         skyLight[index(x, y, z)] = (byte) value;
+    }
+
+    public static SectionSnapshot fromSource(SectionSource source) {
+        if (source == null) throw new IllegalArgumentException("null source");
+        SectionSnapshot s = new SectionSnapshot();
+        for (int y = 0; y < SIZE; y++) {
+            for (int z = 0; z < SIZE; z++) {
+                for (int x = 0; x < SIZE; x++) {
+                    s.setBlock(x, y, z, source.getBlockId(x, y, z), source.getMetadata(x, y, z));
+                    s.setBlockLight(x, y, z, source.getBlockLight(x, y, z));
+                    s.setSkyLight(x, y, z, source.getSkyLight(x, y, z));
+                    s.setBiomeId(x, z, source.getBiomeId(x, z));
+                }
+            }
+        }
+        return s;
     }
 }
