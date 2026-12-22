@@ -58,7 +58,7 @@
 4. **Java 参考**：`bench/java/JavaMesherBench.java`，同算法、同输入、同 64-bit quad 编码、同 FNV-1a checksum；`tools/run_p0_tests.ps1` 调 Java 生成 `bench_data.bin` 并对比。
 5. **验证顺序**：编译 → GL 探针 → Java 基准 → C++ 基准 → checksum 对比 → 反向验证（把 `mesher.cpp` 的 `if (neighbor != 0) continue` 改坏，必须 FAIL）→ 填 §8 → 提交 → `gh repo create sanjiu2024/VoxelHorizon --public`。
 
-**计划已审：待 subagent_power 审。**
+**计划已审：已审（subagent 043df27e），7 条意见已逐条核实；采纳先探针后 mesher、checksum 用整数同算法、反向验证用 build 副本，无阻塞。**
 
 ## 7. 天花板（做完之后仍不支持的）
 

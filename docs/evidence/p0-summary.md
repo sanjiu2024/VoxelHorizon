@@ -11,6 +11,9 @@ GL_VERSION=4.6.0 NVIDIA 582.78
 GL_RENDERER=NVIDIA GeForce GTX 1060 6GB/PCIe/SSE2
 GL_VENDOR=NVIDIA Corporation
 GLSL=4.60 NVIDIA
+GLFW_CONTEXT_VERSION=4.6
+GLFW_OPENGL_PROFILE=204801 (core)
+GLFW_VISIBLE=0
 EXT_ARB_compute_shader=true
 EXT_ARB_shader_storage_buffer_object=true
 EXT_ARB_indirect_parameters=true
@@ -32,9 +35,9 @@ GL_PROBE_OK=true
 ## Mesher 微基准（一次实跑）
 
 ```
-JAVA count=26172 checksum=0x145ff42c8ca69fd8 total_ms=37.368 us_per_iter=747.350 iterations=50
-CPP  count=26172 checksum=0x145ff42c8ca69fd8 total_ms=18.233 us_per_iter=364.658 iterations=50
-speedup=2.05x
+JAVA count=26172 checksum=0x145ff42c8ca69fd8 total_ms=50.438 us_per_iter=1008.758 iterations=50
+CPP  count=26172 checksum=0x145ff42c8ca69fd8 total_ms=19.449 us_per_iter=388.986 iterations=50
+speedup=2.59x
 ```
 
 ## 反向验证

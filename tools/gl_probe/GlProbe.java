@@ -45,6 +45,9 @@ public final class GlProbe {
             System.out.println("GL_RENDERER=" + renderer);
             System.out.println("GL_VENDOR=" + vendor);
             System.out.println("GLSL=" + glsl);
+            System.out.println("GLFW_CONTEXT_VERSION=" + GLFW.glfwGetWindowAttrib(window, GLFW.GLFW_CONTEXT_VERSION_MAJOR) + "." + GLFW.glfwGetWindowAttrib(window, GLFW.GLFW_CONTEXT_VERSION_MINOR));
+            System.out.println("GLFW_OPENGL_PROFILE=" + GLFW.glfwGetWindowAttrib(window, GLFW.GLFW_OPENGL_PROFILE));
+            System.out.println("GLFW_VISIBLE=" + GLFW.glfwGetWindowAttrib(window, GLFW.GLFW_VISIBLE));
 
             GLCapabilities caps = GL.getCapabilities();
             System.out.println("EXT_ARB_compute_shader=" + caps.GL_ARB_compute_shader);
