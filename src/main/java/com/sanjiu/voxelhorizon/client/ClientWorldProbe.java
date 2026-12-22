@@ -25,11 +25,15 @@ import cpw.mods.fml.common.gameevent.TickEvent;
 public final class ClientWorldProbe {
 
     private static final int RESAMPLE_COOLDOWN_TICKS = 20;
-    private static final int SAMPLE_RADIUS_SECTIONS = 2;
-    private static final double RENDER_DISTANCE_BLOCKS = 80.0;
+    private static final int DEFAULT_GRID_SECTIONS = 5;
+    private static final int TEST_256_GRID_SECTIONS = 8;
+    private static final double DEFAULT_RENDER_DISTANCE_BLOCKS = 80.0;
+    private static final double TEST_256_RENDER_DISTANCE_BLOCKS = 256.0;
 
     private static List<LodSection> sampledSections = Collections.emptyList();
     private static List<LodSection> renderSections = Collections.emptyList();
+
+    private final boolean test256Mode = new File("voxelhorizon-256chunks").isFile();
     private static LodSection sampledCenter;
 
     private int ticksInWorld;
@@ -120,15 +124,19 @@ public final class ClientWorldProbe {
             int quadsTotal = 0;
             long sampleNanos = 0L;
             long meshNanos = 0L;
-            for (int dz = -SAMPLE_RADIUS_SECTIONS; dz <= SAMPLE_RADIUS_SECTIONS; dz++) {
-                for (int dx = -SAMPLE_RADIUS_SECTIONS; dx <= SAMPLE_RADIUS_SECTIONS; dx++) {
+            int grid = test256Mode ? TEST_256_GRID_SECTIONS : DEFAULT_GRID_SECTIONS;
+            double renderDistance = test256Mode ? TEST_256_RENDER_DISTANCE_BLOCKS : DEFAULT_RENDER_DISTANCE_BLOCKS;
+            int gridStart = -(grid / 2);
+            int gridEnd = gridStart + grid - 1;
+            for (int dz = gridStart; dz <= gridEnd; dz++) {
+                for (int dx = gridStart; dx <= gridEnd; dx++) {
                     candidates++;
                     int bx = (centerX + dx) * 32;
                     int bz = (centerZ + dz) * 32;
                     double ddx = bx + 16.0 - px;
                     double ddy = baseY + 16.0 - py;
                     double ddz = bz + 16.0 - pz;
-                    if (ddx * ddx + ddy * ddy + ddz * ddz > RENDER_DISTANCE_BLOCKS * RENDER_DISTANCE_BLOCKS) continue;
+                    if (ddx * ddx + ddy * ddy + ddz * ddz > renderDistance * renderDistance) continue;
                     long sampleStart = System.nanoTime();
                     VoxelizedSection section = WorldLodSampler.sample(mc.theWorld, bx, baseY, bz);
                     sampleNanos += System.nanoTime() - sampleStart;
@@ -156,10 +164,13 @@ public final class ClientWorldProbe {
             lastCenterZ = centerZ;
             cooldown = RESAMPLE_COOLDOWN_TICKS;
             VoxelHorizon.LOG.info(
-                "VoxelHorizon world probe: PASS center={},{},{} candidates={} sampled={} visible={} nonEmpty={} nonAir={} quads={} sampleMs={} meshMs={} playerBlock={}",
+                "VoxelHorizon world probe: PASS center={},{},{} grid={}x{} chunks={} candidates={} sampled={} visible={} nonEmpty={} nonAir={} quads={} sampleMs={} meshMs={} playerBlock={}",
                 centerX * 32,
                 baseY,
                 centerZ * 32,
+                grid,
+                grid,
+                grid * grid * 4,
                 candidates,
                 sampled,
                 visible.size(),

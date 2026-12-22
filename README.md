@@ -65,3 +65,4 @@ pwsh -NoProfile -File tools\run_p0_tests.ps1
 - [docs/requirements/REQ-012-P12-continuous-update.md](docs/requirements/REQ-012-P12-continuous-update.md) — P12 需求与验收
 - [docs/requirements/REQ-013-P13-distance-culling.md](docs/requirements/REQ-013-P13-distance-culling.md) — P13 需求与验收
 - [docs/requirements/REQ-014-P14-probe-perf.md](docs/requirements/REQ-014-P14-probe-perf.md) — P14 需求与验收
+- [docs/requirements/REQ-015-P15-256-chunks.md](docs/requirements/REQ-015-P15-256-chunks.md) — P15 需求与验收
