@@ -52,3 +52,4 @@ pwsh -NoProfile -File tools\run_p0_tests.ps1
 - [docs/状态.md](docs/状态.md) — 现在做到哪、什么能用
 - [docs/接口.md](docs/接口.md) — C ABI 契约
 - [docs/requirements/REQ-001-P0-GL46-mesher.md](docs/requirements/REQ-001-P0-GL46-mesher.md) — P0 需求与验收
+- [docs/requirements/REQ-002-P1-LOD-data-pipeline.md](docs/requirements/REQ-002-P1-LOD-data-pipeline.md) — P1 需求与验收

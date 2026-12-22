@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.testing.Test
+
 plugins {
     id("com.gtnewhorizons.gtnhconvention")
 }
@@ -5,3 +7,7 @@ plugins {
 // The GTNH convention plugin normally takes the version from a git tag. This project is
 // not tagged yet during P0, so use the gradle.properties version as the authoritative value.
 project.ext.set("modVersion", project.version.toString())
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+}
