@@ -19,6 +19,7 @@ public final class VoxelHorizon {
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
-        LOG.info("VoxelHorizon {} loaded (P0 skeleton)", Tags.VERSION);
+        LOG.info("VoxelHorizon {} loaded (dev client)", Tags.VERSION);
+        LOG.info("VoxelHorizon dev self-test: {}", DevSelfTest.run());
     }
 }

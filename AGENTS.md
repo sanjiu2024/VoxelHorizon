@@ -1,6 +1,6 @@
 # VoxelHorizon — agent 项目约定
 
-状态/日期：2026-12-22 · P0 骨架
+状态/日期：2026-12-23 · P4 开发客户端冒烟通过
 
 ## 必读
 
@@ -24,6 +24,16 @@ cmake --build build\native --config Release
 - C++ 编译器：`D:\Program Files (x86)\18\VC\Tools\MSVC\14.52.37025\bin\Hostx64\x64\cl.exe`（MSVC 19.52）
 - P0 证据目录：`build/evidence/p0/`（不入库，docs/状态.md 记录摘要）
 
+## 开发客户端
+
+```powershell
+$env:GRADLE_USER_HOME='D:/gtnh模组优化/.gradle-home'
+$env:TEMP='D:/gtnh模组优化/.tmp'; $env:TMP='D:/gtnh模组优化/.tmp'
+.\gradlew.bat runClient25 --no-daemon --username Developer
+```
+
+日志：`run/client/logs/`；证据：`docs/evidence/p4-summary.md`、`docs/evidence/p4-devclient-mainmenu.png`。
+
 ## 代码约定
 
 - C++ 标准 C++17；对外只导出 `extern "C"` 的 C ABI（`native/include/voxelhorizon_native.h`）；不跨边界传 STL/异常/虚类。
@@ -39,3 +49,4 @@ cmake --build build\native --config Release
 - 不提交 `build/`、`.gradle/`、`tools/gl_probe/lib/*.jar`、本地路径 tmp 文件。
 - 不把 `long[]` 直接传给 native；跨边界用 off-heap buffer（后续阶段）。
 - 6GB VRAM / 实例已有 native OOM：所有内存测试必须设硬上限。
+
