@@ -30,6 +30,7 @@ public final class ClientWorldProbe {
     private static final int SECTIONS_PER_TICK = 2;
     private static final int DEFAULT_GRID_SECTIONS = 5;
     private static final int TEST_256_GRID_SECTIONS = 8;
+    private static final int LOD256_GRID_SECTIONS = 4;
     private static final double DEFAULT_RENDER_DISTANCE_BLOCKS = 80.0;
     private static final double TEST_256_RENDER_DISTANCE_BLOCKS = 256.0;
 
@@ -42,6 +43,7 @@ public final class ClientWorldProbe {
     private final boolean lod1RingMode = new File("voxelhorizon-lod1ring").isFile();
     private final boolean lod2Mode = new File("voxelhorizon-lod2").isFile();
     private final boolean lod3Mode = new File("voxelhorizon-lod3").isFile();
+    private final boolean lod256Mode = new File("voxelhorizon-256lod").isFile();
 
     private int ticksInWorld;
     private int cooldown;
@@ -51,6 +53,10 @@ public final class ClientWorldProbe {
     private boolean autoWorldTried;
     private boolean autoMoveTried;
     private Job activeJob;
+    private Lod256Job activeLod256Job;
+    private int lastLod256CenterX = Integer.MIN_VALUE;
+    private int lastLod256BaseY = Integer.MIN_VALUE;
+    private int lastLod256CenterZ = Integer.MIN_VALUE;
 
     public static List<LodSection> getSampledSections() {
         return sampledSections;
@@ -78,6 +84,10 @@ public final class ClientWorldProbe {
             sampledSections = Collections.emptyList();
             renderSections = Collections.emptyList();
             sampledCenter = null;
+            activeLod256Job = null;
+            lastLod256CenterX = Integer.MIN_VALUE;
+            lastLod256BaseY = Integer.MIN_VALUE;
+            lastLod256CenterZ = Integer.MIN_VALUE;
             autoMoveTried = false;
             if (!autoWorldTried && mc.currentScreen instanceof GuiMainMenu
                 && new File("voxelhorizon-autoworld").isFile()) {
@@ -99,6 +109,10 @@ public final class ClientWorldProbe {
             maybeAutoMove(mc);
         }
         if (++ticksInWorld < 40) return;
+        if (lod256Mode) {
+            tickLod256(mc);
+            return;
+        }
         if (activeJob != null) {
             processJob(mc);
             return;
@@ -117,6 +131,71 @@ public final class ClientWorldProbe {
         if (centerX == lastCenterX && baseY == lastBaseY && centerZ == lastCenterZ) return;
         startJob(centerX, baseY, centerZ, px, py, pz);
         processJob(mc);
+    }
+
+    private void tickLod256(Minecraft mc) {
+        if (activeLod256Job != null) {
+            processLod256(mc);
+            return;
+        }
+        if (cooldown > 0) {
+            cooldown--;
+            return;
+        }
+        int px = (int) Math.floor(mc.thePlayer.posX);
+        int py = (int) Math.floor(mc.thePlayer.posY);
+        int pz = (int) Math.floor(mc.thePlayer.posZ);
+        if (!mc.theWorld.blockExists(px, py, pz)) return;
+        int centerX = Math.floorDiv(px, 64);
+        int baseY = Math.max(0, Math.min(192, Math.floorDiv(py, 64) * 64));
+        int centerZ = Math.floorDiv(pz, 64);
+        if (centerX == lastLod256CenterX && baseY == lastLod256BaseY && centerZ == lastLod256CenterZ) return;
+        activeLod256Job = new Lod256Job(centerX, baseY, centerZ, px, py, pz);
+        processLod256(mc);
+    }
+
+    private void processLod256(Minecraft mc) {
+        Lod256Job job = activeLod256Job;
+        int dx = job.nextDx;
+        int dz = job.nextDz;
+        job.nextDx++;
+        if (job.nextDx > LOD256_GRID_SECTIONS / 2 - 1) {
+            job.nextDx = -LOD256_GRID_SECTIONS / 2;
+            job.nextDz++;
+        }
+        long sampleStart = System.nanoTime();
+        LodSection section = Lod1Sampler
+            .sample(mc.theWorld, (job.centerX + dx) * 64, job.baseY, (job.centerZ + dz) * 64);
+        job.sampleNanos += System.nanoTime() - sampleStart;
+        job.sectionsSampled++;
+        job.ticks++;
+        if (section.mesh.count > 0) {
+            job.visible.add(section);
+            job.quadsTotal += section.mesh.count;
+            job.nonEmpty++;
+        }
+        if (job.nextDz > LOD256_GRID_SECTIONS / 2 - 1) {
+            commitLod256(job);
+            activeLod256Job = null;
+        }
+    }
+
+    private void commitLod256(Lod256Job job) {
+        sampledSections = job.visible;
+        renderSections = job.visible;
+        sampledCenter = null;
+        lastLod256CenterX = job.centerX;
+        lastLod256BaseY = job.baseY;
+        lastLod256CenterZ = job.centerZ;
+        cooldown = RESAMPLE_COOLDOWN_TICKS;
+        VoxelHorizon.LOG.info(
+            "VoxelHorizon lod256 probe: PASS grid=4x4 chunks=256 baseY={} sampled={} nonEmpty={} quads={} sampleMs={} jobTicks={}",
+            job.baseY,
+            job.sectionsSampled,
+            job.nonEmpty,
+            job.quadsTotal,
+            job.sampleNanos / 1_000_000.0,
+            job.ticks);
     }
 
     private void maybeAutoMove(Minecraft mc) {
@@ -280,6 +359,33 @@ public final class ClientWorldProbe {
         Minecraft mc = Minecraft.getMinecraft();
         return mc.theWorld.getBlock(job.px, job.py, job.pz) == null ? 0
             : net.minecraft.block.Block.getIdFromBlock(mc.theWorld.getBlock(job.px, job.py, job.pz));
+    }
+
+    private static final class Lod256Job {
+
+        final int centerX;
+        final int baseY;
+        final int centerZ;
+        final int px;
+        final int py;
+        final int pz;
+        final List<LodSection> visible = new ArrayList<LodSection>();
+        int nextDx = -LOD256_GRID_SECTIONS / 2;
+        int nextDz = -LOD256_GRID_SECTIONS / 2;
+        int sectionsSampled;
+        int nonEmpty;
+        int quadsTotal;
+        long sampleNanos;
+        int ticks;
+
+        Lod256Job(int centerX, int baseY, int centerZ, int px, int py, int pz) {
+            this.centerX = centerX;
+            this.baseY = baseY;
+            this.centerZ = centerZ;
+            this.px = px;
+            this.py = py;
+            this.pz = pz;
+        }
     }
 
     private static final class Job {
