@@ -1,5 +1,7 @@
 # VoxelHorizon
 
+仓库：https://github.com/sanjiu2024/VoxelHorizon
+
 GTNH 2.9.3（Minecraft 1.7.10）的 Voxy 级远景 LOD 渲染引擎。**当前是 P0 阶段**：可编译的 GL 4.6 能力探针 + C++17 mesher 微基准 + 文档骨架，还不是可玩模组。
 
 - 版本：`0.1.0`（见 [CHANGELOG.md](CHANGELOG.md)）
