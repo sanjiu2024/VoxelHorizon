@@ -2,6 +2,10 @@
 
 所有重要变更都记在这里。版本号与 `gradle.properties` 的 `version` 保持一致。
 
+## [0.8.0] - 2026-12-23
+
+- P8：3×3 多 section LOD 采样与中心 section 选择渲染
+
 ## [0.7.0] - 2026-12-23
 
 - P7：GL 顶点缓冲（LodMeshBuffer + ClientLodGlRenderer），替换 Tessellator 调试渲染
