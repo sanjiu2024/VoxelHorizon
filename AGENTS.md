@@ -1,6 +1,6 @@
 # VoxelHorizon — agent 项目约定
 
-状态/日期：2026-12-23 · P11 光照着色通过
+状态/日期：2026-12-23 · P12 持续更新通过
 
 ## 必读
 
@@ -32,7 +32,7 @@ $env:TEMP='D:/gtnh模组优化/.tmp'; $env:TMP='D:/gtnh模组优化/.tmp'
 .\gradlew.bat runClient25 --no-daemon --username Developer
 ```
 
-日志：`run/client/logs/`；证据：`docs/evidence/p11-summary.md`、`docs/evidence/p11-devclient-lod-light.png`。
+日志：`run/client/logs/`；证据：`docs/evidence/p12-summary.md`、`docs/evidence/p12-devclient-lod-update.png`。
 
 自动进世界（测试用）：创建 `run/client/voxelhorizon-autoworld` 后运行 `runClient25`，退出后删除该标记。
 

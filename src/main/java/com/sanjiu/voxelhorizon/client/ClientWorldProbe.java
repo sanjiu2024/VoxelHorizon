@@ -21,15 +21,21 @@ import com.sanjiu.voxelhorizon.integration.WorldLodSampler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 
-/** Samples a 3x3 grid of 32^3 LOD sections after the client enters a world. */
+/** Continuously samples a 3x3 grid of 32^3 LOD sections as the player moves. */
 public final class ClientWorldProbe {
+
+    private static final int RESAMPLE_COOLDOWN_TICKS = 20;
 
     private static List<LodSection> sampledSections = Collections.emptyList();
     private static LodSection sampledCenter;
 
     private int ticksInWorld;
-    private boolean done;
+    private int cooldown;
+    private int lastCenterX = Integer.MIN_VALUE;
+    private int lastBaseY = Integer.MIN_VALUE;
+    private int lastCenterZ = Integer.MIN_VALUE;
     private boolean autoWorldTried;
+    private boolean autoMoveTried;
 
     public static List<LodSection> getSampledSections() {
         return sampledSections;
@@ -45,12 +51,17 @@ public final class ClientWorldProbe {
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.theWorld == null || mc.thePlayer == null) {
             ticksInWorld = 0;
-            done = false;
+            cooldown = 0;
+            lastCenterX = Integer.MIN_VALUE;
+            lastBaseY = Integer.MIN_VALUE;
+            lastCenterZ = Integer.MIN_VALUE;
             sampledSections = Collections.emptyList();
+            sampledCenter = null;
+            autoMoveTried = false;
             if (!autoWorldTried && mc.currentScreen instanceof GuiMainMenu
                 && new File("voxelhorizon-autoworld").isFile()) {
                 autoWorldTried = true;
-                VoxelHorizon.LOG.info("VoxelHorizon autoworld: launching New World");
+                VoxelHorizon.LOG.info("VoxelHorizon autoworld: launching VHTest");
                 mc.launchIntegratedServer(
                     "VHTest",
                     "VHTest",
@@ -64,20 +75,33 @@ public final class ClientWorldProbe {
             if (mc.thePlayer.motionY < 0.0D) mc.thePlayer.motionY = 0.0D;
             if (mc.currentScreen instanceof GuiIngameMenu) mc.displayGuiScreen(null);
             mc.theWorld.setWorldTime(6000L);
+            maybeAutoMove(mc);
         }
-        if (done) return;
         if (++ticksInWorld < 40) return;
-        int px = (int) Math.floor(mc.thePlayer.posX);
-        if (!mc.theWorld.blockExists(px, (int) Math.floor(mc.thePlayer.posY), (int) Math.floor(mc.thePlayer.posZ))) {
+        if (cooldown > 0) {
+            cooldown--;
             return;
         }
-        done = true;
+        int px = (int) Math.floor(mc.thePlayer.posX);
+        int py = (int) Math.floor(mc.thePlayer.posY);
+        int pz = (int) Math.floor(mc.thePlayer.posZ);
+        if (!mc.theWorld.blockExists(px, py, pz)) return;
+        int centerX = Math.floorDiv(px, 32);
+        int baseY = Math.max(0, Math.min(224, Math.floorDiv(py, 32) * 32));
+        int centerZ = Math.floorDiv(pz, 32);
+        if (centerX == lastCenterX && baseY == lastBaseY && centerZ == lastCenterZ) return;
+        sample(mc, px, py, pz, centerX, baseY, centerZ);
+    }
+
+    private void maybeAutoMove(Minecraft mc) {
+        if (autoMoveTried || !new File("voxelhorizon-automove").isFile() || ticksInWorld < 160) return;
+        autoMoveTried = true;
+        mc.thePlayer.setPosition(mc.thePlayer.posX + 32.0, mc.thePlayer.posY, mc.thePlayer.posZ);
+        VoxelHorizon.LOG.info("VoxelHorizon automove: moved +32 X");
+    }
+
+    private void sample(Minecraft mc, int px, int py, int pz, int centerX, int baseY, int centerZ) {
         try {
-            int py = (int) Math.floor(mc.thePlayer.posY);
-            int pz = (int) Math.floor(mc.thePlayer.posZ);
-            int centerX = Math.floorDiv(px, 32);
-            int centerZ = Math.floorDiv(pz, 32);
-            int baseY = Math.max(0, Math.min(224, Math.floorDiv(py, 32) * 32));
             List<LodSection> sections = new ArrayList<LodSection>();
             LodSection center = null;
             int nonEmpty = 0;
@@ -102,6 +126,10 @@ public final class ClientWorldProbe {
             }
             sampledSections = sections;
             sampledCenter = center;
+            lastCenterX = centerX;
+            lastBaseY = baseY;
+            lastCenterZ = centerZ;
+            cooldown = RESAMPLE_COOLDOWN_TICKS;
             VoxelHorizon.LOG.info(
                 "VoxelHorizon world probe: PASS center={},{},{} sampled=9 nonEmpty={} nonAir={} quads={} playerBlock={}",
                 centerX * 32,
@@ -110,13 +138,13 @@ public final class ClientWorldProbe {
                 nonEmpty,
                 nonAirTotal,
                 quadsTotal,
-                sectionAt(mc, px, py, pz, centerX * 32, baseY, centerZ * 32));
+                sectionAt(mc, px, py, pz));
         } catch (Throwable t) {
             VoxelHorizon.LOG.error("VoxelHorizon world probe: FAIL", t);
         }
     }
 
-    private static int sectionAt(Minecraft mc, int px, int py, int pz, int baseX, int baseY, int baseZ) {
+    private static int sectionAt(Minecraft mc, int px, int py, int pz) {
         return mc.theWorld.getBlock(px, py, pz) == null ? 0
             : net.minecraft.block.Block.getIdFromBlock(mc.theWorld.getBlock(px, py, pz));
     }

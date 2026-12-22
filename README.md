@@ -62,3 +62,4 @@ pwsh -NoProfile -File tools\run_p0_tests.ps1
 - [docs/requirements/REQ-009-P9-render-all-sections.md](docs/requirements/REQ-009-P9-render-all-sections.md) — P9 需求与验收
 - [docs/requirements/REQ-010-P10-texture.md](docs/requirements/REQ-010-P10-texture.md) — P10 需求与验收
 - [docs/requirements/REQ-011-P11-lighting.md](docs/requirements/REQ-011-P11-lighting.md) — P11 需求与验收
+- [docs/requirements/REQ-012-P12-continuous-update.md](docs/requirements/REQ-012-P12-continuous-update.md) — P12 需求与验收

@@ -35,7 +35,6 @@ public final class ClientLodGlRenderer {
     private final MinecraftTextureLookup lookup = new MinecraftTextureLookup();
     private int textureId;
     private List<LodSection> uploadedSource;
-    private boolean logged;
 
     @SubscribeEvent
     public void onRenderWorldLast(RenderWorldLastEvent event) {
@@ -59,14 +58,11 @@ public final class ClientLodGlRenderer {
             }
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
             uploadedSource = sections;
-            if (!logged) {
-                logged = true;
-                VoxelHorizon.LOG.info(
-                    "VoxelHorizon lod gl renderer: uploading {} sections ({} quads, {} vertices)",
-                    uploaded.size(),
-                    totalQuads,
-                    totalVertices);
-            }
+            VoxelHorizon.LOG.info(
+                "VoxelHorizon lod gl renderer: uploading {} sections ({} quads, {} vertices)",
+                uploaded.size(),
+                totalQuads,
+                totalVertices);
         }
 
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
