@@ -1,6 +1,6 @@
 # VoxelHorizon — agent 项目约定
 
-状态/日期：2026-12-23 · P18 LOD0+LOD1 外环选择通过
+状态/日期：2026-12-23 · P19 LOD2 递归构建通过
 
 ## 必读
 
@@ -32,7 +32,7 @@ $env:TEMP='D:/gtnh模组优化/.tmp'; $env:TMP='D:/gtnh模组优化/.tmp'
 .\gradlew.bat runClient25 --no-daemon --username Developer
 ```
 
-日志：`run/client/logs/`；证据：`docs/evidence/p18-summary.md`、`docs/evidence/p18-devclient-lod-ring.png`。
+日志：`run/client/logs/`；证据：`docs/evidence/p19-summary.md`、`docs/evidence/p19-devclient-lod2.png`。
 
 自动进世界（测试用）：创建 `run/client/voxelhorizon-autoworld` 后运行 `runClient25`，退出后删除该标记。
 

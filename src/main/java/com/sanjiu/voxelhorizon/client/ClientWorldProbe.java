@@ -17,6 +17,7 @@ import com.sanjiu.voxelhorizon.core.LodMeshBuilder;
 import com.sanjiu.voxelhorizon.core.LodSection;
 import com.sanjiu.voxelhorizon.core.VoxelizedSection;
 import com.sanjiu.voxelhorizon.integration.Lod1Sampler;
+import com.sanjiu.voxelhorizon.integration.LodLevelSampler;
 import com.sanjiu.voxelhorizon.integration.WorldLodSampler;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -39,6 +40,7 @@ public final class ClientWorldProbe {
     private final boolean test256Mode = new File("voxelhorizon-256chunks").isFile();
     private final boolean lod1Mode = new File("voxelhorizon-lod1").isFile();
     private final boolean lod1RingMode = new File("voxelhorizon-lod1ring").isFile();
+    private final boolean lod2Mode = new File("voxelhorizon-lod2").isFile();
 
     private int ticksInWorld;
     private int cooldown;
@@ -218,6 +220,20 @@ public final class ClientWorldProbe {
                 lod1.scale);
         } else {
             render.addAll(job.visible);
+        }
+        if (lod2Mode) {
+            int l2x = Math.floorDiv(job.centerX * 32 + 16, 128) * 128;
+            int l2z = Math.floorDiv(job.centerZ * 32 + 16, 128) * 128;
+            int l2y = Math.max(0, Math.min(128, Math.floorDiv(job.baseY + 16, 128) * 128));
+            LodSection lod2 = LodLevelSampler.sample(Minecraft.getMinecraft().theWorld, 2, l2x, l2y, l2z);
+            render.add(lod2);
+            VoxelHorizon.LOG.info(
+                "VoxelHorizon lod2 probe: PASS base={},{},{} quads={} scale={}",
+                l2x,
+                l2y,
+                l2z,
+                lod2.mesh.count,
+                lod2.scale);
         }
         renderSections = render;
         sampledCenter = job.center;
