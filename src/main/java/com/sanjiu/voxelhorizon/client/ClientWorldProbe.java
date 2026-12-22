@@ -41,6 +41,7 @@ public final class ClientWorldProbe {
     private final boolean lod1Mode = new File("voxelhorizon-lod1").isFile();
     private final boolean lod1RingMode = new File("voxelhorizon-lod1ring").isFile();
     private final boolean lod2Mode = new File("voxelhorizon-lod2").isFile();
+    private final boolean lod3Mode = new File("voxelhorizon-lod3").isFile();
 
     private int ticksInWorld;
     private int cooldown;
@@ -220,6 +221,20 @@ public final class ClientWorldProbe {
                 lod1.scale);
         } else {
             render.addAll(job.visible);
+        }
+        if (lod3Mode) {
+            int l3x = Math.floorDiv(job.centerX * 32 + 16, 256) * 256;
+            int l3z = Math.floorDiv(job.centerZ * 32 + 16, 256) * 256;
+            int l3y = Math.max(0, Math.min(256, Math.floorDiv(job.baseY + 16, 256) * 256));
+            LodSection lod3 = LodLevelSampler.sample(Minecraft.getMinecraft().theWorld, 3, l3x, l3y, l3z);
+            render.add(lod3);
+            VoxelHorizon.LOG.info(
+                "VoxelHorizon lod3 probe: PASS base={},{},{} quads={} scale={}",
+                l3x,
+                l3y,
+                l3z,
+                lod3.mesh.count,
+                lod3.scale);
         }
         if (lod2Mode) {
             int l2x = Math.floorDiv(job.centerX * 32 + 16, 128) * 128;

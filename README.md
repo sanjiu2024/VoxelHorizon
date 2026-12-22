@@ -70,3 +70,4 @@ pwsh -NoProfile -File tools\run_p0_tests.ps1
 - [docs/requirements/REQ-017-P17-lod1.md](docs/requirements/REQ-017-P17-lod1.md) — P17 需求与验收
 - [docs/requirements/REQ-018-P18-lod-ring.md](docs/requirements/REQ-018-P18-lod-ring.md) — P18 需求与验收
 - [docs/requirements/REQ-019-P19-lod2.md](docs/requirements/REQ-019-P19-lod2.md) — P19 需求与验收
+- [docs/requirements/REQ-020-P20-lod3.md](docs/requirements/REQ-020-P20-lod3.md) — P20 需求与验收
