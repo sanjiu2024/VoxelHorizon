@@ -57,3 +57,4 @@ pwsh -NoProfile -File tools\run_p0_tests.ps1
 - [docs/requirements/REQ-004-P3-chunk-ingest.md](docs/requirements/REQ-004-P3-chunk-ingest.md) — P3 需求与验收
 - [docs/requirements/REQ-005-P5-real-world-probe.md](docs/requirements/REQ-005-P5-real-world-probe.md) — P5 需求与验收
 - [docs/requirements/REQ-006-P6-debug-renderer.md](docs/requirements/REQ-006-P6-debug-renderer.md) — P6 需求与验收
+- [docs/requirements/REQ-007-P7-gl-renderer.md](docs/requirements/REQ-007-P7-gl-renderer.md) — P7 需求与验收

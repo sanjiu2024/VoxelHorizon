@@ -2,6 +2,10 @@
 
 所有重要变更都记在这里。版本号与 `gradle.properties` 的 `version` 保持一致。
 
+## [0.7.0] - 2026-12-23
+
+- P7：GL 顶点缓冲（LodMeshBuffer + ClientLodGlRenderer），替换 Tessellator 调试渲染
+
 ## [0.6.0] - 2026-12-23
 
 - P6：CPU LOD mesher（LodMesh/LodMeshBuilder）与 Tessellator 世界内调试渲染

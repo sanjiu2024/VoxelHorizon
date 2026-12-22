@@ -3,6 +3,7 @@ package com.sanjiu.voxelhorizon.client;
 import java.io.File;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiIngameMenu;
 import net.minecraft.client.gui.GuiMainMenu;
 
 import com.sanjiu.voxelhorizon.VoxelHorizon;
@@ -63,11 +64,17 @@ public final class ClientWorldProbe {
             }
             return;
         }
+        if (autoWorldTried && mc.currentScreen instanceof GuiIngameMenu) {
+            mc.displayGuiScreen(null);
+        }
         if (done) return;
         if (++ticksInWorld < 40) return;
+        int px = (int) Math.floor(mc.thePlayer.posX);
+        if (!mc.theWorld.blockExists(px, (int) Math.floor(mc.thePlayer.posY), (int) Math.floor(mc.thePlayer.posZ))) {
+            return;
+        }
         done = true;
         try {
-            int px = (int) Math.floor(mc.thePlayer.posX);
             int py = (int) Math.floor(mc.thePlayer.posY);
             int pz = (int) Math.floor(mc.thePlayer.posZ);
             baseX = Math.floorDiv(px, 32) * 32;
