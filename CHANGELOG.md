@@ -2,6 +2,10 @@
 
 所有重要变更都记在这里。版本号与 `gradle.properties` 的 `version` 保持一致。
 
+## [0.5.0] - 2026-12-23
+
+- P5：真实世界 32³ 采样探针（WorldSectionSource、WorldLodSampler、ClientWorldProbe）；dev client 进入世界后自测 PASS
+
 ## [0.4.0] - 2026-12-22
 
 - P3：Celeritas 区块接入（LodSectionBuilder、ClonedChunkSectionBatch、ChunkSectionIngest）与 LOD 构建桥接

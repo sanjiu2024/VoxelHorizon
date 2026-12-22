@@ -3,7 +3,11 @@ package com.sanjiu.voxelhorizon;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import com.sanjiu.voxelhorizon.client.ClientWorldProbe;
+
+import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.Mod;
+import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 
 @Mod(
@@ -21,5 +25,16 @@ public final class VoxelHorizon {
     public void preInit(FMLPreInitializationEvent event) {
         LOG.info("VoxelHorizon {} loaded (dev client)", Tags.VERSION);
         LOG.info("VoxelHorizon dev self-test: {}", DevSelfTest.run());
+    }
+
+    @Mod.EventHandler
+    public void init(FMLInitializationEvent event) {
+        if (FMLCommonHandler.instance()
+            .getSide()
+            .isClient()) {
+            FMLCommonHandler.instance()
+                .bus()
+                .register(new ClientWorldProbe());
+        }
     }
 }
