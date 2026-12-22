@@ -54,3 +54,4 @@ pwsh -NoProfile -File tools\run_p0_tests.ps1
 - [docs/requirements/REQ-001-P0-GL46-mesher.md](docs/requirements/REQ-001-P0-GL46-mesher.md) — P0 需求与验收
 - [docs/requirements/REQ-002-P1-LOD-data-pipeline.md](docs/requirements/REQ-002-P1-LOD-data-pipeline.md) — P1 需求与验收
 - [docs/requirements/REQ-003-P2-ClonedChunkSection-WorldEngine.md](docs/requirements/REQ-003-P2-ClonedChunkSection-WorldEngine.md) — P2 需求与验收
+- [docs/requirements/REQ-004-P3-chunk-ingest.md](docs/requirements/REQ-004-P3-chunk-ingest.md) — P3 需求与验收

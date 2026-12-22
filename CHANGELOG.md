@@ -2,6 +2,10 @@
 
 所有重要变更都记在这里。版本号与 `gradle.properties` 的 `version` 保持一致。
 
+## [0.4.0] - 2026-12-22
+
+- P3：Celeritas 区块接入（LodSectionBuilder、ClonedChunkSectionBatch、ChunkSectionIngest）与 LOD 构建桥接
+
 ## [0.3.0] - 2026-12-22
 
 - P2：ClonedChunkSection 适配（SectionSource / ClonedChunkSectionSource）与 WorldEngine 0~4 级 LOD 插入/传播骨架（22 tests）
