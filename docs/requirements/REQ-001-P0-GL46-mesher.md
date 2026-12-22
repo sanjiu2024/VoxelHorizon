@@ -34,7 +34,7 @@
 - [x] C++17 mesher 微基准可编译运行（MSVC 14.52.37025 / x64），随机 32³ section 的 quads 与 Java 参考实现 **checksum 完全相同**，并输出 Java vs C++ 耗时与加速比。
 - [x] `native/CMakeLists.txt` 存在，`cmake --build` 成功；`tools/run_p0_tests.ps1` 退出码 0。
 - [x] `docs/requirements/REQ-001-P0-GL46-mesher.md` 在仓库中，§8 填实际命令 + 实际输出。
-- [ ] 公开 GitHub 仓库 `sanjiu2024/VoxelHorizon` 存在，main 分支有本次提交。
+- [x] 公开 GitHub 仓库 `sanjiu2024/VoxelHorizon` 存在，main 分支有本次提交。
 - [x] 反向验证：把 C++ mesher 的一个面剔除条件改坏，对比测试必须变红（记录到 §8）。
 
 ## 5. 已知约束（侦察出来的硬事实）
@@ -73,6 +73,6 @@
 - [x] C++17 mesher 微基准 → 同上 → `JAVA count=26172 checksum=0x145ff42c8ca69fd8 total_ms=37.368 us_per_iter=747.350`、`CPP count=26172 checksum=0x145ff42c8ca69fd8 total_ms=18.233 us_per_iter=364.658`、`speedup=2.05x`（实跑一次，耗时有抖动），exit 0。
 - [x] CMake → `cmake -S native -B build\native -G "Visual Studio 18 2026" -A x64` → `Configuring done`；`cmake --build build\native --config Release` → 生成 `voxelhorizon_native.dll` + `voxelhorizon_mesher_bench.exe`，exit 0。
 - [x] 本文件在仓库中。
-- [ ] GitHub 公开仓库 → 待创建。
+- [x] GitHub 公开仓库 → https://github.com/sanjiu2024/VoxelHorizon （visibility PUBLIC，main 分支 8ce450e + e66ed1d）。
 - [x] 反向验证 → `pwsh -NoProfile -File tools/run_reverse_check.ps1` → `REVERSE_CHECK=PASS (broken count=106692 != baseline=26172)`，exit 0。
 - [x] Gradle 构建 → `gradlew.bat build --no-daemon` → `BUILD SUCCESSFUL in 25s`，产物 `build/libs/voxelhorizon-0.1.0.jar`。
