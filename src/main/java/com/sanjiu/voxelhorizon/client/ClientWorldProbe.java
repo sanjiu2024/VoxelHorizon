@@ -38,6 +38,7 @@ public final class ClientWorldProbe {
 
     private final boolean test256Mode = new File("voxelhorizon-256chunks").isFile();
     private final boolean lod1Mode = new File("voxelhorizon-lod1").isFile();
+    private final boolean lod1RingMode = new File("voxelhorizon-lod1ring").isFile();
 
     private int ticksInWorld;
     private int cooldown;
@@ -177,8 +178,32 @@ public final class ClientWorldProbe {
 
     private void commit(Job job) {
         sampledSections = job.sections;
-        List<LodSection> render = new ArrayList<LodSection>(job.visible);
-        if (lod1Mode) {
+        List<LodSection> render = new ArrayList<LodSection>();
+        if (lod1RingMode) {
+            for (LodSection s : job.visible) {
+                int dx = Math.abs((s.baseX - job.centerX * 32) / 32);
+                int dz = Math.abs((s.baseZ - job.centerZ * 32) / 32);
+                if (dx <= 1 && dz <= 1) render.add(s);
+            }
+            int c64x = Math.floorDiv(job.centerX * 32 + 16, 64) * 64;
+            int c64z = Math.floorDiv(job.centerZ * 32 + 16, 64) * 64;
+            int l1y = Math.max(0, Math.min(192, Math.floorDiv(job.baseY + 16, 64) * 64));
+            int[] xs = { c64x - 128, c64x + 64 };
+            int[] zs = { c64z - 128, c64z + 64 };
+            int groups = 0;
+            int ringQuads = 0;
+            for (int x : xs) {
+                for (int z : zs) {
+                    LodSection l1 = Lod1Sampler.sample(Minecraft.getMinecraft().theWorld, x, l1y, z);
+                    render.add(l1);
+                    groups++;
+                    ringQuads += l1.mesh.count;
+                }
+            }
+            VoxelHorizon.LOG
+                .info("VoxelHorizon lod1 ring probe: PASS groups={} baseY={} quads={} scale=2", groups, l1y, ringQuads);
+        } else if (lod1Mode) {
+            render.addAll(job.visible);
             int l1x = Math.floorDiv(job.centerX * 32, 64) * 64;
             int l1z = Math.floorDiv(job.centerZ * 32, 64) * 64;
             int l1y = Math.max(0, Math.min(192, Math.floorDiv(job.baseY, 64) * 64));
@@ -191,6 +216,8 @@ public final class ClientWorldProbe {
                 l1z,
                 lod1.mesh.count,
                 lod1.scale);
+        } else {
+            render.addAll(job.visible);
         }
         renderSections = render;
         sampledCenter = job.center;

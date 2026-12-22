@@ -68,3 +68,4 @@ pwsh -NoProfile -File tools\run_p0_tests.ps1
 - [docs/requirements/REQ-015-P15-256-chunks.md](docs/requirements/REQ-015-P15-256-chunks.md) — P15 需求与验收
 - [docs/requirements/REQ-016-P16-incremental-sampling.md](docs/requirements/REQ-016-P16-incremental-sampling.md) — P16 需求与验收
 - [docs/requirements/REQ-017-P17-lod1.md](docs/requirements/REQ-017-P17-lod1.md) — P17 需求与验收
+- [docs/requirements/REQ-018-P18-lod-ring.md](docs/requirements/REQ-018-P18-lod-ring.md) — P18 需求与验收
