@@ -30,6 +30,7 @@ public final class ClientWorldProbe {
     private int ticksInWorld;
     private boolean done;
     private boolean autoWorldTried;
+    private boolean daySet;
 
     public static List<LodSection> getSampledSections() {
         return sampledSections;
@@ -63,6 +64,10 @@ public final class ClientWorldProbe {
             mc.thePlayer.fallDistance = 0.0F;
             if (mc.thePlayer.motionY < 0.0D) mc.thePlayer.motionY = 0.0D;
             if (mc.currentScreen instanceof GuiIngameMenu) mc.displayGuiScreen(null);
+            if (!daySet) {
+                daySet = true;
+                mc.theWorld.setWorldTime(6000L);
+            }
         }
         if (done) return;
         if (++ticksInWorld < 40) return;

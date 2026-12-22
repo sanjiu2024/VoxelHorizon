@@ -1,6 +1,6 @@
 # VoxelHorizon — agent 项目约定
 
-状态/日期：2026-12-23 · P8 多 section 采样/选择渲染通过
+状态/日期：2026-12-23 · P9 全部 section 渲染通过
 
 ## 必读
 
@@ -32,7 +32,7 @@ $env:TEMP='D:/gtnh模组优化/.tmp'; $env:TMP='D:/gtnh模组优化/.tmp'
 .\gradlew.bat runClient25 --no-daemon --username Developer
 ```
 
-日志：`run/client/logs/`；证据：`docs/evidence/p8-summary.md`、`docs/evidence/p8-devclient-lod-center.png`。
+日志：`run/client/logs/`；证据：`docs/evidence/p9-summary.md`、`docs/evidence/p9-devclient-lod-all.png`。
 
 自动进世界（测试用）：创建 `run/client/voxelhorizon-autoworld` 后运行 `runClient25`，退出后删除该标记。
 

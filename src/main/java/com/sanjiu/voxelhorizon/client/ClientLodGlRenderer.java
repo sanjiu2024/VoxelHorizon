@@ -1,5 +1,8 @@
 package com.sanjiu.voxelhorizon.client;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
 
@@ -12,33 +15,52 @@ import com.sanjiu.voxelhorizon.core.LodSection;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 
-/** Renders the selected center LOD section from the sampled 3x3 grid. */
+/** Draws every sampled LOD section with its own VBO. */
 public final class ClientLodGlRenderer {
 
-    private int vbo;
-    private LodSection uploadedSection;
-    private int vertexCount;
+    private static final class UploadedSection {
+
+        final int vbo;
+        final int vertexCount;
+
+        UploadedSection(int vbo, int vertexCount) {
+            this.vbo = vbo;
+            this.vertexCount = vertexCount;
+        }
+    }
+
+    private final List<UploadedSection> uploaded = new ArrayList<UploadedSection>();
+    private List<LodSection> uploadedSource;
     private boolean logged;
 
     @SubscribeEvent
     public void onRenderWorldLast(RenderWorldLastEvent event) {
-        LodSection section = ClientWorldProbe.getSampledCenter();
-        if (section == null || section.mesh.count == 0) return;
+        List<LodSection> sections = ClientWorldProbe.getSampledSections();
+        if (sections == null || sections.isEmpty()) return;
 
-        if (section != uploadedSection) {
-            LodMeshBuffer packed = LodMeshBuffer.pack(section.mesh, section.baseX, section.baseY, section.baseZ);
-            if (vbo == 0) vbo = GL15.glGenBuffers();
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vbo);
-            GL15.glBufferData(GL15.GL_ARRAY_BUFFER, packed.asFloatBuffer(), GL15.GL_STATIC_DRAW);
+        if (sections != uploadedSource) {
+            for (UploadedSection old : uploaded) GL15.glDeleteBuffers(old.vbo);
+            uploaded.clear();
+            int totalQuads = 0;
+            int totalVertices = 0;
+            for (LodSection section : sections) {
+                LodMeshBuffer packed = LodMeshBuffer.pack(section.mesh, section.baseX, section.baseY, section.baseZ);
+                int vbo = GL15.glGenBuffers();
+                GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vbo);
+                GL15.glBufferData(GL15.GL_ARRAY_BUFFER, packed.asFloatBuffer(), GL15.GL_STATIC_DRAW);
+                uploaded.add(new UploadedSection(vbo, packed.vertexCount));
+                totalQuads += section.mesh.count;
+                totalVertices += packed.vertexCount;
+            }
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
-            uploadedSection = section;
-            vertexCount = packed.vertexCount;
+            uploadedSource = sections;
             if (!logged) {
                 logged = true;
                 VoxelHorizon.LOG.info(
-                    "VoxelHorizon lod gl renderer: rendering center section {} quads ({} vertices)",
-                    section.mesh.count,
-                    vertexCount);
+                    "VoxelHorizon lod gl renderer: uploading {} sections ({} quads, {} vertices)",
+                    uploaded.size(),
+                    totalQuads,
+                    totalVertices);
             }
         }
 
@@ -54,14 +76,16 @@ public final class ClientLodGlRenderer {
         GL11.glEnable(GL11.GL_POLYGON_OFFSET_FILL);
         GL11.glPolygonOffset(-1.0F, -1.0F);
 
-        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vbo);
-        GL11.glEnableClientState(GL11.GL_VERTEX_ARRAY);
-        GL11.glEnableClientState(GL11.GL_COLOR_ARRAY);
-        GL11.glVertexPointer(3, GL11.GL_FLOAT, 28, 0L);
-        GL11.glColorPointer(4, GL11.GL_FLOAT, 28, 12L);
-        GL11.glDrawArrays(GL11.GL_QUADS, 0, vertexCount);
-        GL11.glDisableClientState(GL11.GL_COLOR_ARRAY);
-        GL11.glDisableClientState(GL11.GL_VERTEX_ARRAY);
+        for (UploadedSection section : uploaded) {
+            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, section.vbo);
+            GL11.glEnableClientState(GL11.GL_VERTEX_ARRAY);
+            GL11.glEnableClientState(GL11.GL_COLOR_ARRAY);
+            GL11.glVertexPointer(3, GL11.GL_FLOAT, 28, 0L);
+            GL11.glColorPointer(4, GL11.GL_FLOAT, 28, 12L);
+            GL11.glDrawArrays(GL11.GL_QUADS, 0, section.vertexCount);
+            GL11.glDisableClientState(GL11.GL_COLOR_ARRAY);
+            GL11.glDisableClientState(GL11.GL_VERTEX_ARRAY);
+        }
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
         GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
 
