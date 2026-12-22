@@ -5,7 +5,7 @@ import net.minecraftforge.common.MinecraftForge;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import com.sanjiu.voxelhorizon.client.ClientLodGlRenderer;
+import com.sanjiu.voxelhorizon.client.ClientLodBackendRenderer;
 import com.sanjiu.voxelhorizon.client.ClientWorldProbe;
 
 import cpw.mods.fml.common.FMLCommonHandler;
@@ -38,7 +38,7 @@ public final class VoxelHorizon {
             FMLCommonHandler.instance()
                 .bus()
                 .register(new ClientWorldProbe());
-            MinecraftForge.EVENT_BUS.register(new ClientLodGlRenderer());
+            MinecraftForge.EVENT_BUS.register(new ClientLodBackendRenderer());
         }
     }
 }

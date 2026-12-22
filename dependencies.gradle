@@ -45,4 +45,9 @@ dependencies {
 
 dependencies {
     compileOnly "com.github.GTNewHorizons:Angelica:2.2.53:dev"
+    runtimeOnlyNonPublishable "com.github.GTNewHorizons:Angelica:2.2.53:dev"
+    runtimeOnlyNonPublishable "org.lwjgl:lwjgl-shaderc:3.4.2"
+    runtimeOnlyNonPublishable "org.lwjgl:lwjgl-shaderc:3.4.2:natives-windows"
+    runtimeOnlyNonPublishable "org.lwjgl:lwjgl-spvc:3.4.2"
+    runtimeOnlyNonPublishable "org.lwjgl:lwjgl-spvc:3.4.2:natives-windows"
 }

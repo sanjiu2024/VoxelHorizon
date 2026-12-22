@@ -1,3 +1,4 @@
+import org.gradle.api.tasks.JavaExec
 import org.gradle.api.tasks.testing.Test
 
 plugins {
@@ -10,4 +11,10 @@ project.ext.set("modVersion", project.version.toString())
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+}
+
+tasks.withType<JavaExec>().configureEach {
+    if (project.findProperty("forceSdlGpu") == "true") {
+        jvmArgs("-Dangelica.sdlgpu.enable=true")
+    }
 }

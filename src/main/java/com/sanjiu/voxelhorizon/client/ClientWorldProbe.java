@@ -44,6 +44,7 @@ public final class ClientWorldProbe {
     private final boolean lod2Mode = new File("voxelhorizon-lod2").isFile();
     private final boolean lod3Mode = new File("voxelhorizon-lod3").isFile();
     private final boolean lod256Mode = new File("voxelhorizon-256lod").isFile();
+    private final boolean lod1024Mode = new File("voxelhorizon-1024lod").isFile();
 
     private int ticksInWorld;
     private int cooldown;
@@ -109,7 +110,7 @@ public final class ClientWorldProbe {
             maybeAutoMove(mc);
         }
         if (++ticksInWorld < 40) return;
-        if (lod256Mode) {
+        if (lod256Mode || lod1024Mode) {
             tickLod256(mc);
             return;
         }
@@ -150,7 +151,8 @@ public final class ClientWorldProbe {
         int baseY = Math.max(0, Math.min(192, Math.floorDiv(py, 64) * 64));
         int centerZ = Math.floorDiv(pz, 64);
         if (centerX == lastLod256CenterX && baseY == lastLod256BaseY && centerZ == lastLod256CenterZ) return;
-        activeLod256Job = new Lod256Job(centerX, baseY, centerZ, px, py, pz);
+        int grid = lod1024Mode ? 8 : 4;
+        activeLod256Job = new Lod256Job(centerX, baseY, centerZ, px, py, pz, grid);
         processLod256(mc);
     }
 
@@ -159,8 +161,8 @@ public final class ClientWorldProbe {
         int dx = job.nextDx;
         int dz = job.nextDz;
         job.nextDx++;
-        if (job.nextDx > LOD256_GRID_SECTIONS / 2 - 1) {
-            job.nextDx = -LOD256_GRID_SECTIONS / 2;
+        if (job.nextDx > job.grid / 2 - 1) {
+            job.nextDx = -job.grid / 2;
             job.nextDz++;
         }
         long sampleStart = System.nanoTime();
@@ -174,7 +176,7 @@ public final class ClientWorldProbe {
             job.quadsTotal += section.mesh.count;
             job.nonEmpty++;
         }
-        if (job.nextDz > LOD256_GRID_SECTIONS / 2 - 1) {
+        if (job.nextDz > job.grid / 2 - 1) {
             commitLod256(job);
             activeLod256Job = null;
         }
@@ -188,8 +190,13 @@ public final class ClientWorldProbe {
         lastLod256BaseY = job.baseY;
         lastLod256CenterZ = job.centerZ;
         cooldown = RESAMPLE_COOLDOWN_TICKS;
+        String label = job.grid == 8 ? "lod1024 probe" : "lod256 probe";
         VoxelHorizon.LOG.info(
-            "VoxelHorizon lod256 probe: PASS grid=4x4 chunks=256 baseY={} sampled={} nonEmpty={} quads={} sampleMs={} jobTicks={}",
+            "VoxelHorizon " + label
+                + ": PASS grid={}x{} chunks={} baseY={} sampled={} nonEmpty={} quads={} sampleMs={} jobTicks={}",
+            job.grid,
+            job.grid,
+            job.grid * job.grid * 16,
             job.baseY,
             job.sectionsSampled,
             job.nonEmpty,
@@ -369,22 +376,26 @@ public final class ClientWorldProbe {
         final int px;
         final int py;
         final int pz;
+        final int grid;
         final List<LodSection> visible = new ArrayList<LodSection>();
-        int nextDx = -LOD256_GRID_SECTIONS / 2;
-        int nextDz = -LOD256_GRID_SECTIONS / 2;
+        int nextDx;
+        int nextDz;
         int sectionsSampled;
         int nonEmpty;
         int quadsTotal;
         long sampleNanos;
         int ticks;
 
-        Lod256Job(int centerX, int baseY, int centerZ, int px, int py, int pz) {
+        Lod256Job(int centerX, int baseY, int centerZ, int px, int py, int pz, int grid) {
             this.centerX = centerX;
             this.baseY = baseY;
             this.centerZ = centerZ;
             this.px = px;
             this.py = py;
             this.pz = pz;
+            this.grid = grid;
+            this.nextDx = -grid / 2;
+            this.nextDz = -grid / 2;
         }
     }
 
