@@ -70,7 +70,7 @@
 ## 8. 验收记录
 
 - [x] GL 4.6 探针 → `pwsh -NoProfile -ExecutionPolicy Bypass -File tools/run_p0_tests.ps1` → `GL_VERSION=4.6.0 NVIDIA 582.78` / `GLSL=4.60 NVIDIA` / `REQUIRED_EXTS_OK=true` / `COMPUTE_DISPATCH_VERIFIED=true` / `GL_PROBE_OK=true`，exit 0；证据 `build/evidence/p0/gl_probe.txt`。
-- [x] C++17 mesher 微基准 → 同上 → `JAVA count=26172 checksum=0x145ff42c8ca69fd8 total_ms=37.368 us_per_iter=747.350`、`CPP count=26172 checksum=0x145ff42c8ca69fd8 total_ms=18.233 us_per_iter=364.658`、`speedup=2.05x`（实跑一次，耗时有抖动），exit 0。
+- [x] C++17 mesher 微基准 → 同上 → `count=26172 checksum=0x145ff42c8ca69fd8` 完全一致；多次实跑 Java `675~1009 us/iter`、C++ `356~448 us/iter`、`1.90~2.59x`，exit 0。
 - [x] CMake → `cmake -S native -B build\native -G "Visual Studio 18 2026" -A x64` → `Configuring done`；`cmake --build build\native --config Release` → 生成 `voxelhorizon_native.dll` + `voxelhorizon_mesher_bench.exe`，exit 0。
 - [x] 本文件在仓库中。
 - [x] GitHub 公开仓库 → https://github.com/sanjiu2024/VoxelHorizon （visibility PUBLIC，main 分支 8ce450e + e66ed1d）。

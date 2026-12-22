@@ -35,9 +35,10 @@ GL_PROBE_OK=true
 ## Mesher 微基准（一次实跑）
 
 ```
-JAVA count=26172 checksum=0x145ff42c8ca69fd8 total_ms=50.438 us_per_iter=1008.758 iterations=50
-CPP  count=26172 checksum=0x145ff42c8ca69fd8 total_ms=19.449 us_per_iter=388.986 iterations=50
-speedup=2.59x
+多次实跑范围（数字随 JVM/CPU 抖动）：
+JAVA count=26172 checksum=0x145ff42c8ca69fd8 us_per_iter=675.482~1008.758
+CPP  count=26172 checksum=0x145ff42c8ca69fd8 us_per_iter=356.066~388.986
+speedup=1.90~2.59x
 ```
 
 ## 反向验证
