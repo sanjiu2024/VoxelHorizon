@@ -29,6 +29,19 @@ class LodMeshBufferTest {
     }
 
     @Test
+    void passesMetaAndPacksUv() {
+        VoxelizedSection s = new VoxelizedSection();
+        s.setStateId(0, 0, 0, VoxelizedSection.stateId(1, 3));
+        LodMeshBuffer b = LodMeshBuffer.pack(LodMeshBuilder.build(s), 0, 0, 0, (blockId, meta, face) -> {
+            assertEquals(1, blockId);
+            assertEquals(3, meta);
+            return new float[] { 0.25f, 0.75f, 0.1f, 0.9f };
+        });
+        assertEquals(0.25f, b.vertex(0, 7));
+        assertEquals(0.1f, b.vertex(0, 8));
+    }
+
+    @Test
     void fullSectionPacksExpectedVertexCount() {
         VoxelizedSection s = new VoxelizedSection();
         for (int i = 0; i < VoxelizedSection.VOLUME; i++) s.data()[i] = VoxelizedSection.stateId(1, 0);

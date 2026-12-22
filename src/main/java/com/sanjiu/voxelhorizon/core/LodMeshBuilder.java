@@ -20,6 +20,7 @@ public final class LodMeshBuilder {
                     int state = section.getStateId(x, y, z);
                     if (state == 0) continue;
                     int blockId = state & 0xFFFF;
+                    int meta = (state >>> 16) & 0xF;
                     for (int face = 0; face < 6; face++) {
                         int nx = x + DX[face];
                         int ny = y + DY[face];
@@ -36,7 +37,8 @@ public final class LodMeshBuilder {
                         out[count++] = (long) x | ((long) y << 5)
                             | ((long) z << 10)
                             | ((long) face << 15)
-                            | ((long) blockId << 18);
+                            | ((long) blockId << 18)
+                            | ((long) meta << 34);
                     }
                 }
             }

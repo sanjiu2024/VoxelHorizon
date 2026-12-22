@@ -60,3 +60,4 @@ pwsh -NoProfile -File tools\run_p0_tests.ps1
 - [docs/requirements/REQ-007-P7-gl-renderer.md](docs/requirements/REQ-007-P7-gl-renderer.md) — P7 需求与验收
 - [docs/requirements/REQ-008-P8-multi-section.md](docs/requirements/REQ-008-P8-multi-section.md) — P8 需求与验收
 - [docs/requirements/REQ-009-P9-render-all-sections.md](docs/requirements/REQ-009-P9-render-all-sections.md) — P9 需求与验收
+- [docs/requirements/REQ-010-P10-texture.md](docs/requirements/REQ-010-P10-texture.md) — P10 需求与验收

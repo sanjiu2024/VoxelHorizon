@@ -3,7 +3,9 @@ package com.sanjiu.voxelhorizon.client;
 import java.util.ArrayList;
 import java.util.List;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.RenderManager;
+import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraftforge.client.event.RenderWorldLastEvent;
 
 import org.lwjgl.opengl.GL11;
@@ -30,6 +32,8 @@ public final class ClientLodGlRenderer {
     }
 
     private final List<UploadedSection> uploaded = new ArrayList<UploadedSection>();
+    private final MinecraftTextureLookup lookup = new MinecraftTextureLookup();
+    private int textureId;
     private List<LodSection> uploadedSource;
     private boolean logged;
 
@@ -44,7 +48,8 @@ public final class ClientLodGlRenderer {
             int totalQuads = 0;
             int totalVertices = 0;
             for (LodSection section : sections) {
-                LodMeshBuffer packed = LodMeshBuffer.pack(section.mesh, section.baseX, section.baseY, section.baseZ);
+                LodMeshBuffer packed = LodMeshBuffer
+                    .pack(section.mesh, section.baseX, section.baseY, section.baseZ, lookup);
                 int vbo = GL15.glGenBuffers();
                 GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vbo);
                 GL15.glBufferData(GL15.GL_ARRAY_BUFFER, packed.asFloatBuffer(), GL15.GL_STATIC_DRAW);
@@ -67,7 +72,13 @@ public final class ClientLodGlRenderer {
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
         GL11.glPushMatrix();
         GL11.glTranslated(-RenderManager.renderPosX, -RenderManager.renderPosY, -RenderManager.renderPosZ);
-        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        TextureMap textureMap = Minecraft.getMinecraft()
+            .getTextureMapBlocks();
+        int blockTexture = textureMap == null ? 0 : textureMap.getGlTextureId();
+        if (blockTexture != 0) textureId = blockTexture;
+        if (textureId == 0) VoxelHorizon.LOG.error("VoxelHorizon lod gl renderer: missing block texture id");
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, textureId);
         GL11.glDisable(GL11.GL_CULL_FACE);
         GL11.glDisable(GL11.GL_LIGHTING);
         GL11.glEnable(GL11.GL_BLEND);
@@ -80,13 +91,17 @@ public final class ClientLodGlRenderer {
             GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, section.vbo);
             GL11.glEnableClientState(GL11.GL_VERTEX_ARRAY);
             GL11.glEnableClientState(GL11.GL_COLOR_ARRAY);
-            GL11.glVertexPointer(3, GL11.GL_FLOAT, 28, 0L);
-            GL11.glColorPointer(4, GL11.GL_FLOAT, 28, 12L);
+            GL11.glEnableClientState(GL11.GL_TEXTURE_COORD_ARRAY);
+            GL11.glVertexPointer(3, GL11.GL_FLOAT, 36, 0L);
+            GL11.glColorPointer(4, GL11.GL_FLOAT, 36, 12L);
+            GL11.glTexCoordPointer(2, GL11.GL_FLOAT, 36, 28L);
             GL11.glDrawArrays(GL11.GL_QUADS, 0, section.vertexCount);
+            GL11.glDisableClientState(GL11.GL_TEXTURE_COORD_ARRAY);
             GL11.glDisableClientState(GL11.GL_COLOR_ARRAY);
             GL11.glDisableClientState(GL11.GL_VERTEX_ARRAY);
         }
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
         GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
 
         GL11.glDepthMask(true);
