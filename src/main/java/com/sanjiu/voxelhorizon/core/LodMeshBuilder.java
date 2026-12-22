@@ -33,12 +33,24 @@ public final class LodMeshBuilder {
                             && section.getStateId(nx, ny, nz) != 0) {
                             continue;
                         }
+                        int sky = section.getSkyLight(x, y, z);
+                        int blockLight = section.getBlockLight(x, y, z);
+                        if (nx >= 0 && nx < VoxelizedSection.SIZE
+                            && ny >= 0
+                            && ny < VoxelizedSection.SIZE
+                            && nz >= 0
+                            && nz < VoxelizedSection.SIZE) {
+                            sky = section.getSkyLight(nx, ny, nz);
+                            blockLight = section.getBlockLight(nx, ny, nz);
+                        }
                         if (count == out.length) out = Arrays.copyOf(out, out.length * 2);
                         out[count++] = (long) x | ((long) y << 5)
                             | ((long) z << 10)
                             | ((long) face << 15)
                             | ((long) blockId << 18)
-                            | ((long) meta << 34);
+                            | ((long) meta << 34)
+                            | ((long) sky << 38)
+                            | ((long) blockLight << 42);
                     }
                 }
             }

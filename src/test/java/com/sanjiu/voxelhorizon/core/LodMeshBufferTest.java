@@ -42,6 +42,16 @@ class LodMeshBufferTest {
     }
 
     @Test
+    void usesNeighborSkyLightForShading() {
+        VoxelizedSection s = new VoxelizedSection();
+        s.setStateId(0, 0, 0, VoxelizedSection.stateId(1, 0));
+        s.setSkyLight(1, 0, 0, 15);
+        LodMeshBuffer b = LodMeshBuffer.pack(LodMeshBuilder.build(s), 0, 0, 0);
+        // first quad is +X; face shade 0.7, sky light 15 => 0.7
+        assertEquals(0.7f, b.vertex(0, 3), 0.001f);
+    }
+
+    @Test
     void fullSectionPacksExpectedVertexCount() {
         VoxelizedSection s = new VoxelizedSection();
         for (int i = 0; i < VoxelizedSection.VOLUME; i++) s.data()[i] = VoxelizedSection.stateId(1, 0);

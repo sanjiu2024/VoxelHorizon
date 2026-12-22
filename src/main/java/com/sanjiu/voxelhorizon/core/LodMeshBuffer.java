@@ -32,7 +32,9 @@ public final class LodMeshBuffer {
             int face = (int) ((q >> 15) & 7);
             int block = (int) ((q >> 18) & 0xFFFF);
             int meta = (int) ((q >> 34) & 0xF);
-            float[] c = shadeFor(face);
+            int sky = (int) ((q >> 38) & 0xF);
+            int blockLight = (int) ((q >> 42) & 0xF);
+            float[] c = shadeFor(face, sky, blockLight);
             float[] uv = lookup == null ? new float[] { 0, 0, 0, 0 } : lookup.uv(block, meta, face);
             float u0 = uv[0], u1 = uv[1], v0 = uv[2], v1 = uv[3];
             switch (face) {
@@ -107,7 +109,7 @@ public final class LodMeshBuffer {
         out[pos + 8] = v;
     }
 
-    private static float[] shadeFor(int face) {
+    private static float[] shadeFor(int face, int sky, int blockLight) {
         float s;
         switch (face) {
             case 2:
