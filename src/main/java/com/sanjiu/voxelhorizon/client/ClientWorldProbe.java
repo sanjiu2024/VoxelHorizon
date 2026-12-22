@@ -113,27 +113,36 @@ public final class ClientWorldProbe {
             List<LodSection> sections = new ArrayList<LodSection>();
             List<LodSection> visible = new ArrayList<LodSection>();
             LodSection center = null;
+            int candidates = 0;
+            int sampled = 0;
             int nonEmpty = 0;
             int nonAirTotal = 0;
             int quadsTotal = 0;
+            long sampleNanos = 0L;
+            long meshNanos = 0L;
             for (int dz = -SAMPLE_RADIUS_SECTIONS; dz <= SAMPLE_RADIUS_SECTIONS; dz++) {
                 for (int dx = -SAMPLE_RADIUS_SECTIONS; dx <= SAMPLE_RADIUS_SECTIONS; dx++) {
+                    candidates++;
                     int bx = (centerX + dx) * 32;
                     int bz = (centerZ + dz) * 32;
-                    VoxelizedSection section = WorldLodSampler.sample(mc.theWorld, bx, baseY, bz);
-                    int nonAir = section.nonAirCount();
-                    nonAirTotal += nonAir;
-                    if (nonAir == 0) continue;
-                    LodMesh mesh = LodMeshBuilder.build(section);
-                    if (mesh.count == 0) continue;
-                    LodSection lodSection = new LodSection(bx, baseY, bz, mesh);
-                    sections.add(lodSection);
                     double ddx = bx + 16.0 - px;
                     double ddy = baseY + 16.0 - py;
                     double ddz = bz + 16.0 - pz;
-                    if (ddx * ddx + ddy * ddy + ddz * ddz <= RENDER_DISTANCE_BLOCKS * RENDER_DISTANCE_BLOCKS) {
-                        visible.add(lodSection);
-                    }
+                    if (ddx * ddx + ddy * ddy + ddz * ddz > RENDER_DISTANCE_BLOCKS * RENDER_DISTANCE_BLOCKS) continue;
+                    long sampleStart = System.nanoTime();
+                    VoxelizedSection section = WorldLodSampler.sample(mc.theWorld, bx, baseY, bz);
+                    sampleNanos += System.nanoTime() - sampleStart;
+                    sampled++;
+                    int nonAir = section.nonAirCount();
+                    nonAirTotal += nonAir;
+                    if (nonAir == 0) continue;
+                    long meshStart = System.nanoTime();
+                    LodMesh mesh = LodMeshBuilder.build(section);
+                    meshNanos += System.nanoTime() - meshStart;
+                    if (mesh.count == 0) continue;
+                    LodSection lodSection = new LodSection(bx, baseY, bz, mesh);
+                    sections.add(lodSection);
+                    visible.add(lodSection);
                     if (dx == 0 && dz == 0) center = lodSection;
                     nonEmpty++;
                     quadsTotal += mesh.count;
@@ -147,15 +156,18 @@ public final class ClientWorldProbe {
             lastCenterZ = centerZ;
             cooldown = RESAMPLE_COOLDOWN_TICKS;
             VoxelHorizon.LOG.info(
-                "VoxelHorizon world probe: PASS center={},{},{} sampled={} visible={} nonEmpty={} nonAir={} quads={} playerBlock={}",
+                "VoxelHorizon world probe: PASS center={},{},{} candidates={} sampled={} visible={} nonEmpty={} nonAir={} quads={} sampleMs={} meshMs={} playerBlock={}",
                 centerX * 32,
                 baseY,
                 centerZ * 32,
-                (SAMPLE_RADIUS_SECTIONS * 2 + 1) * (SAMPLE_RADIUS_SECTIONS * 2 + 1),
+                candidates,
+                sampled,
                 visible.size(),
                 nonEmpty,
                 nonAirTotal,
                 quadsTotal,
+                sampleNanos / 1_000_000.0,
+                meshNanos / 1_000_000.0,
                 sectionAt(mc, px, py, pz));
         } catch (Throwable t) {
             VoxelHorizon.LOG.error("VoxelHorizon world probe: FAIL", t);
