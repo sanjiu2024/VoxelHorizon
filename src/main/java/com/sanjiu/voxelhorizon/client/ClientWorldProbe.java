@@ -21,10 +21,11 @@ import com.sanjiu.voxelhorizon.integration.WorldLodSampler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 
-/** Continuously samples a 3x3 grid of 32^3 LOD sections as the player moves. */
+/** Incrementally samples a grid of 32^3 LOD sections and swaps in the completed list. */
 public final class ClientWorldProbe {
 
     private static final int RESAMPLE_COOLDOWN_TICKS = 20;
+    private static final int SECTIONS_PER_TICK = 2;
     private static final int DEFAULT_GRID_SECTIONS = 5;
     private static final int TEST_256_GRID_SECTIONS = 8;
     private static final double DEFAULT_RENDER_DISTANCE_BLOCKS = 80.0;
@@ -32,9 +33,9 @@ public final class ClientWorldProbe {
 
     private static List<LodSection> sampledSections = Collections.emptyList();
     private static List<LodSection> renderSections = Collections.emptyList();
+    private static LodSection sampledCenter;
 
     private final boolean test256Mode = new File("voxelhorizon-256chunks").isFile();
-    private static LodSection sampledCenter;
 
     private int ticksInWorld;
     private int cooldown;
@@ -43,6 +44,7 @@ public final class ClientWorldProbe {
     private int lastCenterZ = Integer.MIN_VALUE;
     private boolean autoWorldTried;
     private boolean autoMoveTried;
+    private Job activeJob;
 
     public static List<LodSection> getSampledSections() {
         return sampledSections;
@@ -63,6 +65,7 @@ public final class ClientWorldProbe {
         if (mc.theWorld == null || mc.thePlayer == null) {
             ticksInWorld = 0;
             cooldown = 0;
+            activeJob = null;
             lastCenterX = Integer.MIN_VALUE;
             lastBaseY = Integer.MIN_VALUE;
             lastCenterZ = Integer.MIN_VALUE;
@@ -90,6 +93,10 @@ public final class ClientWorldProbe {
             maybeAutoMove(mc);
         }
         if (++ticksInWorld < 40) return;
+        if (activeJob != null) {
+            processJob(mc);
+            return;
+        }
         if (cooldown > 0) {
             cooldown--;
             return;
@@ -102,7 +109,8 @@ public final class ClientWorldProbe {
         int baseY = Math.max(0, Math.min(224, Math.floorDiv(py, 32) * 32));
         int centerZ = Math.floorDiv(pz, 32);
         if (centerX == lastCenterX && baseY == lastBaseY && centerZ == lastCenterZ) return;
-        sample(mc, px, py, pz, centerX, baseY, centerZ);
+        startJob(centerX, baseY, centerZ, px, py, pz);
+        processJob(mc);
     }
 
     private void maybeAutoMove(Minecraft mc) {
@@ -112,81 +120,133 @@ public final class ClientWorldProbe {
         VoxelHorizon.LOG.info("VoxelHorizon automove: moved +32 X");
     }
 
-    private void sample(Minecraft mc, int px, int py, int pz, int centerX, int baseY, int centerZ) {
-        try {
-            List<LodSection> sections = new ArrayList<LodSection>();
-            List<LodSection> visible = new ArrayList<LodSection>();
-            LodSection center = null;
-            int candidates = 0;
-            int sampled = 0;
-            int nonEmpty = 0;
-            int nonAirTotal = 0;
-            int quadsTotal = 0;
-            long sampleNanos = 0L;
-            long meshNanos = 0L;
-            int grid = test256Mode ? TEST_256_GRID_SECTIONS : DEFAULT_GRID_SECTIONS;
-            double renderDistance = test256Mode ? TEST_256_RENDER_DISTANCE_BLOCKS : DEFAULT_RENDER_DISTANCE_BLOCKS;
-            int gridStart = -(grid / 2);
-            int gridEnd = gridStart + grid - 1;
-            for (int dz = gridStart; dz <= gridEnd; dz++) {
-                for (int dx = gridStart; dx <= gridEnd; dx++) {
-                    candidates++;
-                    int bx = (centerX + dx) * 32;
-                    int bz = (centerZ + dz) * 32;
-                    double ddx = bx + 16.0 - px;
-                    double ddy = baseY + 16.0 - py;
-                    double ddz = bz + 16.0 - pz;
-                    if (ddx * ddx + ddy * ddy + ddz * ddz > renderDistance * renderDistance) continue;
-                    long sampleStart = System.nanoTime();
-                    VoxelizedSection section = WorldLodSampler.sample(mc.theWorld, bx, baseY, bz);
-                    sampleNanos += System.nanoTime() - sampleStart;
-                    sampled++;
-                    int nonAir = section.nonAirCount();
-                    nonAirTotal += nonAir;
-                    if (nonAir == 0) continue;
-                    long meshStart = System.nanoTime();
-                    LodMesh mesh = LodMeshBuilder.build(section);
-                    meshNanos += System.nanoTime() - meshStart;
-                    if (mesh.count == 0) continue;
-                    LodSection lodSection = new LodSection(bx, baseY, bz, mesh);
-                    sections.add(lodSection);
-                    visible.add(lodSection);
-                    if (dx == 0 && dz == 0) center = lodSection;
-                    nonEmpty++;
-                    quadsTotal += mesh.count;
-                }
+    private void startJob(int centerX, int baseY, int centerZ, int px, int py, int pz) {
+        int grid = test256Mode ? TEST_256_GRID_SECTIONS : DEFAULT_GRID_SECTIONS;
+        double renderDistance = test256Mode ? TEST_256_RENDER_DISTANCE_BLOCKS : DEFAULT_RENDER_DISTANCE_BLOCKS;
+        int gridStart = -(grid / 2);
+        int gridEnd = gridStart + grid - 1;
+        activeJob = new Job(centerX, baseY, centerZ, px, py, pz, grid, renderDistance, gridStart, gridEnd);
+    }
+
+    private void processJob(Minecraft mc) {
+        Job job = activeJob;
+        for (int i = 0; i < SECTIONS_PER_TICK && job.nextDz <= job.gridEnd; i++) {
+            int dx = job.nextDx;
+            int dz = job.nextDz;
+            job.nextDx++;
+            if (job.nextDx > job.gridEnd) {
+                job.nextDx = job.gridStart;
+                job.nextDz++;
             }
-            sampledSections = sections;
-            renderSections = visible;
-            sampledCenter = center;
-            lastCenterX = centerX;
-            lastBaseY = baseY;
-            lastCenterZ = centerZ;
-            cooldown = RESAMPLE_COOLDOWN_TICKS;
-            VoxelHorizon.LOG.info(
-                "VoxelHorizon world probe: PASS center={},{},{} grid={}x{} chunks={} candidates={} sampled={} visible={} nonEmpty={} nonAir={} quads={} sampleMs={} meshMs={} playerBlock={}",
-                centerX * 32,
-                baseY,
-                centerZ * 32,
-                grid,
-                grid,
-                grid * grid * 4,
-                candidates,
-                sampled,
-                visible.size(),
-                nonEmpty,
-                nonAirTotal,
-                quadsTotal,
-                sampleNanos / 1_000_000.0,
-                meshNanos / 1_000_000.0,
-                sectionAt(mc, px, py, pz));
-        } catch (Throwable t) {
-            VoxelHorizon.LOG.error("VoxelHorizon world probe: FAIL", t);
+            job.candidates++;
+            int bx = (job.centerX + dx) * 32;
+            int bz = (job.centerZ + dz) * 32;
+            double ddx = bx + 16.0 - job.px;
+            double ddy = job.baseY + 16.0 - job.py;
+            double ddz = bz + 16.0 - job.pz;
+            if (ddx * ddx + ddy * ddy + ddz * ddz > job.renderDistance * job.renderDistance) continue;
+
+            long sampleStart = System.nanoTime();
+            VoxelizedSection section = WorldLodSampler.sample(mc.theWorld, bx, job.baseY, bz);
+            job.sampleNanos += System.nanoTime() - sampleStart;
+            job.sampled++;
+            int nonAir = section.nonAirCount();
+            job.nonAirTotal += nonAir;
+            if (nonAir == 0) continue;
+
+            long meshStart = System.nanoTime();
+            LodMesh mesh = LodMeshBuilder.build(section);
+            job.meshNanos += System.nanoTime() - meshStart;
+            if (mesh.count == 0) continue;
+
+            LodSection lodSection = new LodSection(bx, job.baseY, bz, mesh);
+            job.sections.add(lodSection);
+            job.visible.add(lodSection);
+            if (dx == 0 && dz == 0) job.center = lodSection;
+            job.nonEmpty++;
+            job.quadsTotal += mesh.count;
+        }
+        job.ticks++;
+        if (job.nextDz > job.gridEnd) {
+            commit(job);
+            activeJob = null;
         }
     }
 
-    private static int sectionAt(Minecraft mc, int px, int py, int pz) {
-        return mc.theWorld.getBlock(px, py, pz) == null ? 0
-            : net.minecraft.block.Block.getIdFromBlock(mc.theWorld.getBlock(px, py, pz));
+    private void commit(Job job) {
+        sampledSections = job.sections;
+        renderSections = job.visible;
+        sampledCenter = job.center;
+        lastCenterX = job.centerX;
+        lastBaseY = job.baseY;
+        lastCenterZ = job.centerZ;
+        cooldown = RESAMPLE_COOLDOWN_TICKS;
+        VoxelHorizon.LOG.info(
+            "VoxelHorizon world probe: PASS center={},{},{} grid={}x{} chunks={} candidates={} sampled={} visible={} nonEmpty={} nonAir={} quads={} sampleMs={} meshMs={} jobTicks={} playerBlock={}",
+            job.centerX * 32,
+            job.baseY,
+            job.centerZ * 32,
+            job.grid,
+            job.grid,
+            job.grid * job.grid * 4,
+            job.candidates,
+            job.sampled,
+            job.visible.size(),
+            job.nonEmpty,
+            job.nonAirTotal,
+            job.quadsTotal,
+            job.sampleNanos / 1_000_000.0,
+            job.meshNanos / 1_000_000.0,
+            job.ticks,
+            sectionAt(job));
+    }
+
+    private static int sectionAt(Job job) {
+        Minecraft mc = Minecraft.getMinecraft();
+        return mc.theWorld.getBlock(job.px, job.py, job.pz) == null ? 0
+            : net.minecraft.block.Block.getIdFromBlock(mc.theWorld.getBlock(job.px, job.py, job.pz));
+    }
+
+    private static final class Job {
+
+        final int centerX;
+        final int baseY;
+        final int centerZ;
+        final int px;
+        final int py;
+        final int pz;
+        final int grid;
+        final double renderDistance;
+        final int gridStart;
+        final int gridEnd;
+        final List<LodSection> sections = new ArrayList<LodSection>();
+        final List<LodSection> visible = new ArrayList<LodSection>();
+        int nextDx;
+        int nextDz;
+        int candidates;
+        int sampled;
+        int nonEmpty;
+        int nonAirTotal;
+        int quadsTotal;
+        long sampleNanos;
+        long meshNanos;
+        int ticks;
+        LodSection center;
+
+        Job(int centerX, int baseY, int centerZ, int px, int py, int pz, int grid, double renderDistance, int gridStart,
+            int gridEnd) {
+            this.centerX = centerX;
+            this.baseY = baseY;
+            this.centerZ = centerZ;
+            this.px = px;
+            this.py = py;
+            this.pz = pz;
+            this.grid = grid;
+            this.renderDistance = renderDistance;
+            this.gridStart = gridStart;
+            this.gridEnd = gridEnd;
+            this.nextDx = gridStart;
+            this.nextDz = gridStart;
+        }
     }
 }
