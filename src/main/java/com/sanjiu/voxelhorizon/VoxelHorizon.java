@@ -1,0 +1,24 @@
+package com.sanjiu.voxelhorizon;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+import cpw.mods.fml.common.Mod;
+import cpw.mods.fml.common.event.FMLPreInitializationEvent;
+
+@Mod(
+    modid = VoxelHorizon.MODID,
+    name = VoxelHorizon.NAME,
+    version = Tags.VERSION,
+    acceptedMinecraftVersions = "[1.7.10]")
+public final class VoxelHorizon {
+
+    public static final String MODID = "voxelhorizon";
+    public static final String NAME = "VoxelHorizon";
+    public static final Logger LOG = LogManager.getLogger(MODID);
+
+    @Mod.EventHandler
+    public void preInit(FMLPreInitializationEvent event) {
+        LOG.info("VoxelHorizon {} loaded (P0 skeleton)", Tags.VERSION);
+    }
+}
