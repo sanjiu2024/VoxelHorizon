@@ -39,6 +39,6 @@ public final class Lod1Sampler {
         boolean cullSectionBoundary) {
         VoxelizedSection coarse = Mipper.downsample(sources);
         LodMesh mesh = LodMeshBuilder.build(coarse, cullSectionBoundary);
-        return new LodSection(baseX, baseY, baseZ, mesh, 2);
+        return new LodSection(baseX, baseY, baseZ, mesh, 2, coarse);
     }
 }

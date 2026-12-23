@@ -15,7 +15,15 @@ public final class LodMeshBuilder {
         return build(section, false);
     }
 
+    public static LodMesh build(VoxelizedSection section, VoxelizedSection[] neighbors) {
+        return build(section, false, neighbors);
+    }
+
     public static LodMesh build(VoxelizedSection section, boolean cullSectionBoundary) {
+        return build(section, cullSectionBoundary, null);
+    }
+
+    private static LodMesh build(VoxelizedSection section, boolean cullSectionBoundary, VoxelizedSection[] neighbors) {
         long[] out = new long[1024];
         int count = 0;
         for (int y = 0; y < VoxelizedSection.SIZE; y++) {
@@ -25,7 +33,6 @@ public final class LodMeshBuilder {
                     if (state == 0) continue;
                     int blockId = state & 0xFFFF;
                     int meta = (state >>> 16) & 0xF;
-                    if (blockId == 8 || blockId == 9) continue;
                     for (int face = 0; face < 6; face++) {
                         int nx = x + DX[face];
                         int ny = y + DY[face];
@@ -37,6 +44,18 @@ public final class LodMeshBuilder {
                             || nz >= VoxelizedSection.SIZE;
                         if (outside) {
                             if (cullSectionBoundary) continue;
+                            if (neighbors != null) {
+                                VoxelizedSection n = neighbors[face];
+                                if (n != null) {
+                                    int lx = nx < 0 ? VoxelizedSection.SIZE - 1
+                                        : (nx >= VoxelizedSection.SIZE ? 0 : nx);
+                                    int ly = ny < 0 ? VoxelizedSection.SIZE - 1
+                                        : (ny >= VoxelizedSection.SIZE ? 0 : ny);
+                                    int lz = nz < 0 ? VoxelizedSection.SIZE - 1
+                                        : (nz >= VoxelizedSection.SIZE ? 0 : nz);
+                                    if (n.getStateId(lx, ly, lz) != 0) continue;
+                                }
+                            }
                         } else if (section.getStateId(nx, ny, nz) != 0) {
                             continue;
                         }

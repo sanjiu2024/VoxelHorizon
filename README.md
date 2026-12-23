@@ -74,3 +74,4 @@ pwsh -NoProfile -File tools\run_p0_tests.ps1
 - [docs/requirements/REQ-021-P21-256-lod-render.md](docs/requirements/REQ-021-P21-256-lod-render.md) — P21 需求与验收
 - [docs/requirements/REQ-022-P22-backend-sdlgpu.md](docs/requirements/REQ-022-P22-backend-sdlgpu.md) — P22 需求与验收
 - [docs/requirements/REQ-023-P23-d3d12-auto-lod.md](docs/requirements/REQ-023-P23-d3d12-auto-lod.md) — P23 需求与验收
+- [docs/requirements/REQ-024-P24-neighbor-mesh.md](docs/requirements/REQ-024-P24-neighbor-mesh.md) — P24 需求与验收

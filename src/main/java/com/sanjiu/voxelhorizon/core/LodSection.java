@@ -8,16 +8,22 @@ public final class LodSection {
     public final int baseZ;
     public final LodMesh mesh;
     public final int scale;
+    public final VoxelizedSection coarse;
 
     public LodSection(int baseX, int baseY, int baseZ, LodMesh mesh) {
         this(baseX, baseY, baseZ, mesh, 1);
     }
 
     public LodSection(int baseX, int baseY, int baseZ, LodMesh mesh, int scale) {
+        this(baseX, baseY, baseZ, mesh, scale, null);
+    }
+
+    public LodSection(int baseX, int baseY, int baseZ, LodMesh mesh, int scale, VoxelizedSection coarse) {
         this.baseX = baseX;
         this.baseY = baseY;
         this.baseZ = baseZ;
         this.mesh = mesh;
         this.scale = scale;
+        this.coarse = coarse;
     }
 }

@@ -3,7 +3,9 @@ package com.sanjiu.voxelhorizon.client;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiIngameMenu;
@@ -198,11 +200,7 @@ public final class ClientWorldProbe {
         job.sampleNanos += System.nanoTime() - sampleStart;
         job.sectionsSampled++;
         job.ticks++;
-        if (section.mesh.count > 0) {
-            job.visible.add(section);
-            job.quadsTotal += section.mesh.count;
-            job.nonEmpty++;
-        }
+        job.all.add(section);
         if (job.nextY >= LOD_Y_LAYERS) {
             commitLod256(job);
             activeLod256Job = null;
@@ -210,8 +208,30 @@ public final class ClientWorldProbe {
     }
 
     private void commitLod256(Lod256Job job) {
-        sampledSections = job.visible;
-        renderSections = job.visible;
+        List<LodSection> rebuilt = new ArrayList<LodSection>();
+        Map<String, LodSection> byPos = new HashMap<String, LodSection>();
+        for (LodSection s : job.all) byPos.put(key(s.baseX, s.baseY, s.baseZ), s);
+        int nonEmpty = 0;
+        int quads = 0;
+        for (LodSection s : job.all) {
+            if (s.coarse == null) continue;
+            VoxelizedSection[] neighbors = new VoxelizedSection[6];
+            neighbors[0] = coarseAt(byPos, s.baseX + 64, s.baseY, s.baseZ);
+            neighbors[1] = coarseAt(byPos, s.baseX - 64, s.baseY, s.baseZ);
+            neighbors[2] = coarseAt(byPos, s.baseX, s.baseY + 64, s.baseZ);
+            neighbors[3] = coarseAt(byPos, s.baseX, s.baseY - 64, s.baseZ);
+            neighbors[4] = coarseAt(byPos, s.baseX, s.baseY, s.baseZ + 64);
+            neighbors[5] = coarseAt(byPos, s.baseX, s.baseY, s.baseZ - 64);
+            LodMesh mesh = LodMeshBuilder.build(s.coarse, neighbors);
+            if (mesh.count == 0) continue;
+            rebuilt.add(new LodSection(s.baseX, s.baseY, s.baseZ, mesh, s.scale, s.coarse));
+            nonEmpty++;
+            quads += mesh.count;
+        }
+        job.nonEmpty = nonEmpty;
+        job.quadsTotal = quads;
+        sampledSections = rebuilt;
+        renderSections = rebuilt;
         sampledCenter = null;
         lastLod256CenterX = job.centerX;
         lastLod256BaseY = job.baseY;
@@ -232,6 +252,15 @@ public final class ClientWorldProbe {
             job.quadsTotal,
             job.sampleNanos / 1_000_000.0,
             job.ticks);
+    }
+
+    private static String key(int x, int y, int z) {
+        return x + "," + y + "," + z;
+    }
+
+    private static VoxelizedSection coarseAt(Map<String, LodSection> map, int x, int y, int z) {
+        LodSection s = map.get(key(x, y, z));
+        return s == null ? null : s.coarse;
     }
 
     private void maybeVista(Minecraft mc) {
@@ -416,6 +445,7 @@ public final class ClientWorldProbe {
         final int pz;
         final int grid;
         final List<LodSection> visible = new ArrayList<LodSection>();
+        final List<LodSection> all = new ArrayList<LodSection>();
         int nextDx;
         int nextDz;
         int nextY;
