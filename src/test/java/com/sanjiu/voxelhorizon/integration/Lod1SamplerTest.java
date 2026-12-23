@@ -15,7 +15,13 @@ class Lod1SamplerTest {
         VoxelizedSection[] sources = new VoxelizedSection[8];
         for (int i = 0; i < 8; i++) {
             sources[i] = new VoxelizedSection();
-            sources[i].setStateId(0, 0, 0, VoxelizedSection.stateId(1, 0));
+            for (int y = 0; y < 2; y++) {
+                for (int z = 0; z < 2; z++) {
+                    for (int x = 0; x < 2; x++) {
+                        sources[i].setStateId(x, y, z, VoxelizedSection.stateId(1, 0));
+                    }
+                }
+            }
         }
         LodSection section = Lod1Sampler.buildFromSources(sources, 64, 64, 64);
         assertEquals(2, section.scale);

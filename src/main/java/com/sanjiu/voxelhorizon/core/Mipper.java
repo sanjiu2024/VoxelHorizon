@@ -53,7 +53,6 @@ public final class Mipper {
         int bestCount = 0;
         for (int i = 0; i < values.length; i++) {
             int v = values[i];
-            if (v == 0) continue;
             int count = 0;
             for (int value : values) if (value == v) count++;
             if (count > bestCount || (count == bestCount && v < best)) {

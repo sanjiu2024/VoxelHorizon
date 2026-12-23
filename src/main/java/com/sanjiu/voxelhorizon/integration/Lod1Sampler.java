@@ -14,6 +14,10 @@ public final class Lod1Sampler {
     private Lod1Sampler() {}
 
     public static LodSection sample(World world, int baseX, int baseY, int baseZ) {
+        return sample(world, baseX, baseY, baseZ, false);
+    }
+
+    public static LodSection sample(World world, int baseX, int baseY, int baseZ, boolean cullSectionBoundary) {
         if (world == null) throw new IllegalArgumentException("null World");
         VoxelizedSection[] sources = new VoxelizedSection[8];
         for (int sy = 0; sy < 2; sy++) {
@@ -24,12 +28,17 @@ public final class Lod1Sampler {
                 }
             }
         }
-        return buildFromSources(sources, baseX, baseY, baseZ);
+        return buildFromSources(sources, baseX, baseY, baseZ, cullSectionBoundary);
     }
 
     public static LodSection buildFromSources(VoxelizedSection[] sources, int baseX, int baseY, int baseZ) {
+        return buildFromSources(sources, baseX, baseY, baseZ, false);
+    }
+
+    public static LodSection buildFromSources(VoxelizedSection[] sources, int baseX, int baseY, int baseZ,
+        boolean cullSectionBoundary) {
         VoxelizedSection coarse = Mipper.downsample(sources);
-        LodMesh mesh = LodMeshBuilder.build(coarse);
+        LodMesh mesh = LodMeshBuilder.build(coarse, cullSectionBoundary);
         return new LodSection(baseX, baseY, baseZ, mesh, 2);
     }
 }

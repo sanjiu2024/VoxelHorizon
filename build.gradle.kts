@@ -14,7 +14,12 @@ tasks.withType<Test>().configureEach {
 }
 
 tasks.withType<JavaExec>().configureEach {
-    if (project.findProperty("forceSdlGpu") == "true") {
+    val forceSdlGpu = project.findProperty("forceSdlGpu") == "true"
+    val forceDx = project.findProperty("forceDx") != "false"
+    if (forceSdlGpu || forceDx) {
         jvmArgs("-Dangelica.sdlgpu.enable=true")
+    }
+    if (forceDx) {
+        jvmArgs("-Dangelica.sdlgpu.driver=direct3d12")
     }
 }

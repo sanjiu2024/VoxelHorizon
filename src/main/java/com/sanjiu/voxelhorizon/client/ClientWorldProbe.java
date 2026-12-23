@@ -31,12 +31,15 @@ public final class ClientWorldProbe {
     private static final int DEFAULT_GRID_SECTIONS = 5;
     private static final int TEST_256_GRID_SECTIONS = 8;
     private static final int LOD256_GRID_SECTIONS = 4;
+    private static final int LOD_Y_LAYERS = 4;
     private static final double DEFAULT_RENDER_DISTANCE_BLOCKS = 80.0;
     private static final double TEST_256_RENDER_DISTANCE_BLOCKS = 256.0;
 
     private static List<LodSection> sampledSections = Collections.emptyList();
     private static List<LodSection> renderSections = Collections.emptyList();
     private static LodSection sampledCenter;
+    private static boolean lod1024Active;
+    private static boolean lod4096Active;
 
     private final boolean test256Mode = new File("voxelhorizon-256chunks").isFile();
     private final boolean lod1Mode = new File("voxelhorizon-lod1").isFile();
@@ -44,7 +47,15 @@ public final class ClientWorldProbe {
     private final boolean lod2Mode = new File("voxelhorizon-lod2").isFile();
     private final boolean lod3Mode = new File("voxelhorizon-lod3").isFile();
     private final boolean lod256Mode = new File("voxelhorizon-256lod").isFile();
-    private final boolean lod1024Mode = new File("voxelhorizon-1024lod").isFile();
+    private final boolean lod4096Mode = new File("voxelhorizon-4096lod").isFile();
+    private final boolean lod1024Mode = new File("voxelhorizon-1024lod").isFile()
+        || (!new File("voxelhorizon-legacy").isFile() && !new File("voxelhorizon-256chunks").isFile()
+            && !lod1Mode
+            && !lod1RingMode
+            && !lod2Mode
+            && !lod3Mode
+            && !lod256Mode
+            && !lod4096Mode);
 
     private int ticksInWorld;
     private int cooldown;
@@ -53,6 +64,7 @@ public final class ClientWorldProbe {
     private int lastCenterZ = Integer.MIN_VALUE;
     private boolean autoWorldTried;
     private boolean autoMoveTried;
+    private boolean vistaTried;
     private Job activeJob;
     private Lod256Job activeLod256Job;
     private int lastLod256CenterX = Integer.MIN_VALUE;
@@ -69,6 +81,14 @@ public final class ClientWorldProbe {
 
     public static LodSection getSampledCenter() {
         return sampledCenter;
+    }
+
+    public static boolean isLod1024Active() {
+        return lod1024Active;
+    }
+
+    public static boolean isLod4096Active() {
+        return lod4096Active;
     }
 
     @SubscribeEvent
@@ -90,6 +110,7 @@ public final class ClientWorldProbe {
             lastLod256BaseY = Integer.MIN_VALUE;
             lastLod256CenterZ = Integer.MIN_VALUE;
             autoMoveTried = false;
+            vistaTried = false;
             if (!autoWorldTried && mc.currentScreen instanceof GuiMainMenu
                 && new File("voxelhorizon-autoworld").isFile()) {
                 autoWorldTried = true;
@@ -108,9 +129,10 @@ public final class ClientWorldProbe {
             if (mc.currentScreen instanceof GuiIngameMenu) mc.displayGuiScreen(null);
             mc.theWorld.setWorldTime(6000L);
             maybeAutoMove(mc);
+            maybeVista(mc);
         }
         if (++ticksInWorld < 40) return;
-        if (lod256Mode || lod1024Mode) {
+        if (lod256Mode || lod1024Mode || lod4096Mode) {
             tickLod256(mc);
             return;
         }
@@ -151,7 +173,7 @@ public final class ClientWorldProbe {
         int baseY = Math.max(0, Math.min(192, Math.floorDiv(py, 64) * 64));
         int centerZ = Math.floorDiv(pz, 64);
         if (centerX == lastLod256CenterX && baseY == lastLod256BaseY && centerZ == lastLod256CenterZ) return;
-        int grid = lod1024Mode ? 8 : 4;
+        int grid = lod4096Mode ? 16 : (lod1024Mode ? 8 : 4);
         activeLod256Job = new Lod256Job(centerX, baseY, centerZ, px, py, pz, grid);
         processLod256(mc);
     }
@@ -160,14 +182,19 @@ public final class ClientWorldProbe {
         Lod256Job job = activeLod256Job;
         int dx = job.nextDx;
         int dz = job.nextDz;
+        int dy = job.nextY;
         job.nextDx++;
         if (job.nextDx > job.grid / 2 - 1) {
             job.nextDx = -job.grid / 2;
             job.nextDz++;
         }
+        if (job.nextDz > job.grid / 2 - 1) {
+            job.nextDz = -job.grid / 2;
+            job.nextY++;
+        }
         long sampleStart = System.nanoTime();
         LodSection section = Lod1Sampler
-            .sample(mc.theWorld, (job.centerX + dx) * 64, job.baseY, (job.centerZ + dz) * 64);
+            .sample(mc.theWorld, (job.centerX + dx) * 64, dy * 64, (job.centerZ + dz) * 64, true);
         job.sampleNanos += System.nanoTime() - sampleStart;
         job.sectionsSampled++;
         job.ticks++;
@@ -176,7 +203,7 @@ public final class ClientWorldProbe {
             job.quadsTotal += section.mesh.count;
             job.nonEmpty++;
         }
-        if (job.nextDz > job.grid / 2 - 1) {
+        if (job.nextY >= LOD_Y_LAYERS) {
             commitLod256(job);
             activeLod256Job = null;
         }
@@ -190,19 +217,30 @@ public final class ClientWorldProbe {
         lastLod256BaseY = job.baseY;
         lastLod256CenterZ = job.centerZ;
         cooldown = RESAMPLE_COOLDOWN_TICKS;
-        String label = job.grid == 8 ? "lod1024 probe" : "lod256 probe";
+        lod1024Active = job.grid == 8;
+        lod4096Active = job.grid == 16;
+        String label = job.grid == 16 ? "lod4096 probe" : (job.grid == 8 ? "lod1024 probe" : "lod256 probe");
         VoxelHorizon.LOG.info(
             "VoxelHorizon " + label
-                + ": PASS grid={}x{} chunks={} baseY={} sampled={} nonEmpty={} quads={} sampleMs={} jobTicks={}",
+                + ": PASS grid={}x{}x{} chunks={} sampled={} nonEmpty={} quads={} sampleMs={} jobTicks={}",
             job.grid,
             job.grid,
+            LOD_Y_LAYERS,
             job.grid * job.grid * 16,
-            job.baseY,
             job.sectionsSampled,
             job.nonEmpty,
             job.quadsTotal,
             job.sampleNanos / 1_000_000.0,
             job.ticks);
+    }
+
+    private void maybeVista(Minecraft mc) {
+        if (vistaTried || !new File("voxelhorizon-vista").isFile() || ticksInWorld < 80) return;
+        vistaTried = true;
+        mc.thePlayer.setPosition(mc.thePlayer.posX, 96.0, mc.thePlayer.posZ);
+        mc.thePlayer.rotationPitch = 12.0F;
+        mc.thePlayer.rotationYaw = 0.0F;
+        VoxelHorizon.LOG.info("VoxelHorizon vista: moved to y=96 pitch=12");
     }
 
     private void maybeAutoMove(Minecraft mc) {
@@ -247,7 +285,7 @@ public final class ClientWorldProbe {
             if (nonAir == 0) continue;
 
             long meshStart = System.nanoTime();
-            LodMesh mesh = LodMeshBuilder.build(section);
+            LodMesh mesh = LodMeshBuilder.build(section, true);
             job.meshNanos += System.nanoTime() - meshStart;
             if (mesh.count == 0) continue;
 
@@ -380,6 +418,7 @@ public final class ClientWorldProbe {
         final List<LodSection> visible = new ArrayList<LodSection>();
         int nextDx;
         int nextDz;
+        int nextY;
         int sectionsSampled;
         int nonEmpty;
         int quadsTotal;
@@ -396,6 +435,7 @@ public final class ClientWorldProbe {
             this.grid = grid;
             this.nextDx = -grid / 2;
             this.nextDz = -grid / 2;
+            this.nextY = 0;
         }
     }
 

@@ -12,6 +12,10 @@ public final class LodMeshBuilder {
     private LodMeshBuilder() {}
 
     public static LodMesh build(VoxelizedSection section) {
+        return build(section, false);
+    }
+
+    public static LodMesh build(VoxelizedSection section, boolean cullSectionBoundary) {
         long[] out = new long[1024];
         int count = 0;
         for (int y = 0; y < VoxelizedSection.SIZE; y++) {
@@ -21,16 +25,19 @@ public final class LodMeshBuilder {
                     if (state == 0) continue;
                     int blockId = state & 0xFFFF;
                     int meta = (state >>> 16) & 0xF;
+                    if (blockId == 8 || blockId == 9) continue;
                     for (int face = 0; face < 6; face++) {
                         int nx = x + DX[face];
                         int ny = y + DY[face];
                         int nz = z + DZ[face];
-                        if (nx >= 0 && nx < VoxelizedSection.SIZE
-                            && ny >= 0
-                            && ny < VoxelizedSection.SIZE
-                            && nz >= 0
-                            && nz < VoxelizedSection.SIZE
-                            && section.getStateId(nx, ny, nz) != 0) {
+                        boolean outside = nx < 0 || nx >= VoxelizedSection.SIZE
+                            || ny < 0
+                            || ny >= VoxelizedSection.SIZE
+                            || nz < 0
+                            || nz >= VoxelizedSection.SIZE;
+                        if (outside) {
+                            if (cullSectionBoundary) continue;
+                        } else if (section.getStateId(nx, ny, nz) != 0) {
                             continue;
                         }
                         int sky = section.getSkyLight(x, y, z);
