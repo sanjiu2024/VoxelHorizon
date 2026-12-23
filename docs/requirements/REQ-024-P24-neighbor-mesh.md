@@ -1,6 +1,6 @@
 # REQ-024 · VoxelHorizon P24：邻居感知边界剔除与水面恢复
 
-- **状态**：已完成（代码/单测；实机画面受本机内存占用限制待复验）
+- **状态**：已完成（D3D12 实机复验通过）
 - **对应版本**：0.23.0 → 0.24.0
 - **提出**：用户，2026-12-23，指出 LOD 浮岛/孔洞，且 1024 区块被跳过水后看起来只剩原版
 
@@ -28,7 +28,7 @@ P23 的 `cullSectionBoundary` 对所有 section 边界直接跳过，导致相�
 - [x] `Lod256Job` 4 层全部采样后按邻居重建。
 - [x] 恢复 8/9 水块。
 - [x] `./gradlew test` 通过（36 tests / 0 fail）。
-- [ ] 实机 D3D12 画面复验（本机当前内存/页文件被其它 GTNH 进程占满，待释放后跑）。
+- [x] 实机 D3D12 画面复验：`lod1024 probe ... nonEmpty=75 quads=181194 sampleMs=9044.145 jobTicks=256`；`uploading 75 sections (60833 quads, 364998 vertices, 29 batches)`；FPS 120。
 
 ## 5. 已知约束
 
@@ -58,4 +58,4 @@ P23 的 `cullSectionBoundary` 对所有 section 边界直接跳过，导致相�
 
 - [x] `./gradlew test --no-daemon` → 36 tests / 0 fail。
 - [x] `./gradlew compileJava --no-daemon` → BUILD SUCCESSFUL。
-- [ ] D3D12 实机画面复验（待内存释放）。
+- [x] D3D12 实机画面复验：`docs/evidence/p24-devclient-d3d12-auto1024.png`；75 个非空 section、29 batches、FPS 120。
