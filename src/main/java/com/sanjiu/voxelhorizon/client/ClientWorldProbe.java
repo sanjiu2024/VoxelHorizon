@@ -49,15 +49,15 @@ public final class ClientWorldProbe {
     private final boolean lod2Mode = new File("voxelhorizon-lod2").isFile();
     private final boolean lod3Mode = new File("voxelhorizon-lod3").isFile();
     private final boolean lod256Mode = new File("voxelhorizon-256lod").isFile();
-    private final boolean lod4096Mode = new File("voxelhorizon-4096lod").isFile();
-    private final boolean lod1024Mode = new File("voxelhorizon-1024lod").isFile()
+    private final boolean lod1024Mode = new File("voxelhorizon-1024lod").isFile();
+    private final boolean lod4096Mode = new File("voxelhorizon-4096lod").isFile()
         || (!new File("voxelhorizon-legacy").isFile() && !new File("voxelhorizon-256chunks").isFile()
             && !lod1Mode
             && !lod1RingMode
             && !lod2Mode
             && !lod3Mode
             && !lod256Mode
-            && !lod4096Mode);
+            && !lod1024Mode);
 
     private int ticksInWorld;
     private int cooldown;
@@ -176,7 +176,8 @@ public final class ClientWorldProbe {
         int centerZ = Math.floorDiv(pz, 64);
         if (centerX == lastLod256CenterX && baseY == lastLod256BaseY && centerZ == lastLod256CenterZ) return;
         int grid = lod4096Mode ? 16 : (lod1024Mode ? 8 : 4);
-        activeLod256Job = new Lod256Job(centerX, baseY, centerZ, px, py, pz, grid);
+        int yLayers = grid == 16 ? 2 : LOD_Y_LAYERS;
+        activeLod256Job = new Lod256Job(centerX, baseY, centerZ, px, py, pz, grid, yLayers);
         processLod256(mc);
     }
 
@@ -201,7 +202,7 @@ public final class ClientWorldProbe {
         job.sectionsSampled++;
         job.ticks++;
         job.all.add(section);
-        if (job.nextY >= LOD_Y_LAYERS) {
+        if (job.nextY >= job.yLayers) {
             commitLod256(job);
             activeLod256Job = null;
         }
@@ -245,7 +246,7 @@ public final class ClientWorldProbe {
                 + ": PASS grid={}x{}x{} chunks={} sampled={} nonEmpty={} quads={} sampleMs={} jobTicks={}",
             job.grid,
             job.grid,
-            LOD_Y_LAYERS,
+            job.yLayers,
             job.grid * job.grid * 16,
             job.sectionsSampled,
             job.nonEmpty,
@@ -268,7 +269,7 @@ public final class ClientWorldProbe {
         vistaTried = true;
         mc.thePlayer.setPosition(mc.thePlayer.posX, 96.0, mc.thePlayer.posZ);
         mc.thePlayer.rotationPitch = 12.0F;
-        mc.thePlayer.rotationYaw = 0.0F;
+        mc.thePlayer.rotationYaw = 90.0F;
         VoxelHorizon.LOG.info("VoxelHorizon vista: moved to y=96 pitch=12");
     }
 
@@ -444,6 +445,7 @@ public final class ClientWorldProbe {
         final int py;
         final int pz;
         final int grid;
+        final int yLayers;
         final List<LodSection> visible = new ArrayList<LodSection>();
         final List<LodSection> all = new ArrayList<LodSection>();
         int nextDx;
@@ -455,7 +457,7 @@ public final class ClientWorldProbe {
         long sampleNanos;
         int ticks;
 
-        Lod256Job(int centerX, int baseY, int centerZ, int px, int py, int pz, int grid) {
+        Lod256Job(int centerX, int baseY, int centerZ, int px, int py, int pz, int grid, int yLayers) {
             this.centerX = centerX;
             this.baseY = baseY;
             this.centerZ = centerZ;
@@ -463,6 +465,7 @@ public final class ClientWorldProbe {
             this.py = py;
             this.pz = pz;
             this.grid = grid;
+            this.yLayers = yLayers;
             this.nextDx = -grid / 2;
             this.nextDz = -grid / 2;
             this.nextY = 0;

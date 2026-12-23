@@ -107,7 +107,7 @@ public final class ClientLodBackendRenderer {
         double camX = RenderManager.renderPosX;
         double camZ = RenderManager.renderPosZ;
         double vanillaBlocks = Minecraft.getMinecraft().gameSettings.renderDistanceChunks * 16.0;
-        double skipRadius = (ClientWorldProbe.isLod1024Active() || ClientWorldProbe.isLod4096Active())
+        double skipRadius = (ClientWorldProbe.isLod4096Active() || ClientWorldProbe.isLod1024Active())
             ? Math.max(MIN_LOD1_SKIP_RADIUS, vanillaBlocks - 16.0)
             : MIN_LOD1_SKIP_RADIUS;
         for (LodSection section : sections) {
@@ -269,7 +269,7 @@ public final class ClientLodBackendRenderer {
         backend.uniform1i(uTex, 0);
         backend.activeTexture(GL13.GL_TEXTURE0);
         backend.bindTexture(GL11.GL_TEXTURE_2D, textureId);
-        if (lod1Mode || new File("voxelhorizon-lodoverlay").isFile()) {
+        if (new File("voxelhorizon-lodoverlay").isFile()) {
             backend.disable(GL11.GL_DEPTH_TEST);
         } else {
             backend.enable(GL11.GL_DEPTH_TEST);
