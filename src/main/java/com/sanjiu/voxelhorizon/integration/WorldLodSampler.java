@@ -1,6 +1,7 @@
 package com.sanjiu.voxelhorizon.integration;
 
 import net.minecraft.world.World;
+import net.minecraft.world.chunk.Chunk;
 
 import com.sanjiu.voxelhorizon.core.LodSectionBuilder;
 import com.sanjiu.voxelhorizon.core.SectionSource;
@@ -18,7 +19,16 @@ public final class WorldLodSampler {
             for (int sz = 0; sz < 2; sz++) {
                 for (int sx = 0; sx < 2; sx++) {
                     int idx = sx | (sy << 1) | (sz << 2);
-                    sources[idx] = new WorldSectionSource(world, baseX + sx * 16, baseY + sy * 16, baseZ + sz * 16);
+                    int tx = baseX + sx * 16;
+                    int ty = baseY + sy * 16;
+                    int tz = baseZ + sz * 16;
+                    Chunk chunk = null;
+                    Chunk loaded = world.getChunkFromChunkCoords(tx >> 4, tz >> 4);
+                    if (loaded == null || loaded.isEmpty()) {
+                        chunk = ChunkDiskCache.get(world, tx >> 4, tz >> 4);
+                    }
+                    sources[idx] = chunk == null ? new WorldSectionSource(world, tx, ty, tz)
+                        : new ChunkSectionSource(chunk, tx, ty, tz);
                 }
             }
         }

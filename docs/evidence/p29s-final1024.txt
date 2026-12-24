@@ -1,0 +1,4 @@
+[13:49:43] [Client thread/INFO] [voxelhorizon]: VoxelHorizon lod1024 probe: PASS grid=8x8x4 chunks=1024 sampled=256 nonEmpty=85 quads=0 sampleMs=3608.346 jobTicks=256
+[13:49:44] [Client thread/INFO] [voxelhorizon]: VoxelHorizon lod backend renderer: uploading 85 sections (181185 quads, 1087110 vertices, 68 batches, 6 far)
+[13:55:00] [Client thread/INFO] [voxelhorizon]: VoxelHorizon lod backend renderer: fps=120.0 sections=85 vertices=1087110 drawMs=0.247
+[13:55:01] [Client thread/INFO] [voxelhorizon]: VoxelHorizon lod backend renderer: fps=120.0 sections=85 vertices=1087110 drawMs=0.295

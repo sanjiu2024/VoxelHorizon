@@ -1,0 +1,10 @@
+[13:40:35] [Client thread/INFO] [voxelhorizon]: VoxelHorizon automove: moved +32 X
+[13:40:42] [Client thread/INFO] [voxelhorizon]: VoxelHorizon lod1024 probe: PASS grid=8x8x4 chunks=1024 sampled=256 nonEmpty=85 quads=0 sampleMs=3330.8048 jobTicks=256
+[13:40:42] [Client thread/INFO] [voxelhorizon]: VoxelHorizon lod backend renderer: uploading 85 sections (181185 quads, 1087110 vertices, 68 batches, 6 far)
+[13:40:53] [Client thread/INFO] [voxelhorizon]: VoxelHorizon automove2: moved +32 X
+[13:41:06] [Client thread/INFO] [voxelhorizon]: VoxelHorizon lod1024 probe: PASS grid=8x8x4 chunks=1024 sampled=256 nonEmpty=94 quads=0 sampleMs=618.5403 jobTicks=256
+[13:41:06] [Client thread/INFO] [voxelhorizon]: VoxelHorizon lod backend renderer: uploading 94 sections (195851 quads, 1175106 vertices, 77 batches, 13 far)
+[13:41:20] [Client thread/INFO] [voxelhorizon]: VoxelHorizon lod1024 probe: PASS grid=8x8x4 chunks=1024 sampled=256 nonEmpty=85 quads=0 sampleMs=0.0 jobTicks=256
+[13:41:20] [Client thread/INFO] [voxelhorizon]: VoxelHorizon lod backend renderer: uploading 85 sections (181185 quads, 1087110 vertices, 68 batches, 6 far)
+[13:44:40] [Client thread/INFO] [voxelhorizon]: VoxelHorizon lod backend renderer: fps=119.9 sections=85 vertices=1087110 drawMs=0.495
+[13:44:41] [Client thread/INFO] [voxelhorizon]: VoxelHorizon lod backend renderer: fps=119.9 sections=85 vertices=1087110 drawMs=0.315

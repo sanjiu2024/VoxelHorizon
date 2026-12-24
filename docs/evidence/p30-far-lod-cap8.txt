@@ -1,0 +1,7 @@
+[09:08:49] [Client thread/INFO] [voxelhorizon]: VoxelHorizon LOD: vanilla render distance 12 -> 8 chunks
+[09:09:43] [Client thread/INFO] [voxelhorizon]: VoxelHorizon lod4096 probe: PASS grid=16x16x4 chunks=4096 sampled=1024 nonEmpty=102 quads=252112 sampleMs=32899.1968 jobTicks=1024
+[09:09:43] [Client thread/INFO] [voxelhorizon]: VoxelHorizon lod backend renderer: uploading 102 sections (212755 quads, 1276530 vertices, 85 batches, 18 far)
+[09:11:37] [Client thread/INFO] [voxelhorizon]: VoxelHorizon gpu frustum culler: visible 33/85
+[09:11:38] [Client thread/INFO] [voxelhorizon]: VoxelHorizon gpu frustum culler: visible 33/85
+[09:11:37] [Client thread/INFO] [voxelhorizon]: VoxelHorizon lod backend renderer: fps=118.3 sections=102 vertices=1276530 drawMs=6.774
+[09:11:38] [Client thread/INFO] [voxelhorizon]: VoxelHorizon lod backend renderer: fps=102.8 sections=102 vertices=1276530 drawMs=2.928

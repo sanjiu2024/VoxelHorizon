@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Map;
 
 import net.minecraft.client.Minecraft;
+
+import com.gtnewhorizons.angelica.glsm.backend.BackendManager;
 import net.minecraft.client.gui.GuiIngameMenu;
 import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.world.WorldSettings;
@@ -49,15 +51,15 @@ public final class ClientWorldProbe {
     private final boolean lod2Mode = new File("voxelhorizon-lod2").isFile();
     private final boolean lod3Mode = new File("voxelhorizon-lod3").isFile();
     private final boolean lod256Mode = new File("voxelhorizon-256lod").isFile();
-    private final boolean lod1024Mode = new File("voxelhorizon-1024lod").isFile();
-    private final boolean lod4096Mode = new File("voxelhorizon-4096lod").isFile()
+    private final boolean lod4096Mode = new File("voxelhorizon-4096lod").isFile();
+    private final boolean lod1024Mode = new File("voxelhorizon-1024lod").isFile()
         || (!new File("voxelhorizon-legacy").isFile() && !new File("voxelhorizon-256chunks").isFile()
             && !lod1Mode
             && !lod1RingMode
             && !lod2Mode
             && !lod3Mode
             && !lod256Mode
-            && !lod1024Mode);
+            && !lod4096Mode);
 
     private int ticksInWorld;
     private int cooldown;
@@ -66,12 +68,15 @@ public final class ClientWorldProbe {
     private int lastCenterZ = Integer.MIN_VALUE;
     private boolean autoWorldTried;
     private boolean autoMoveTried;
+    private boolean autoMove2Tried;
     private boolean vistaTried;
+    private boolean lodRenderDistanceCapped;
     private Job activeJob;
     private Lod256Job activeLod256Job;
     private int lastLod256CenterX = Integer.MIN_VALUE;
     private int lastLod256BaseY = Integer.MIN_VALUE;
     private int lastLod256CenterZ = Integer.MIN_VALUE;
+    private final Map<String, VoxelizedSection> lodCache = new HashMap<String, VoxelizedSection>();
 
     public static List<LodSection> getSampledSections() {
         return sampledSections;
@@ -111,7 +116,9 @@ public final class ClientWorldProbe {
             lastLod256CenterX = Integer.MIN_VALUE;
             lastLod256BaseY = Integer.MIN_VALUE;
             lastLod256CenterZ = Integer.MIN_VALUE;
+            lodCache.clear();
             autoMoveTried = false;
+            autoMove2Tried = false;
             vistaTried = false;
             if (!autoWorldTried && mc.currentScreen instanceof GuiMainMenu
                 && new File("voxelhorizon-autoworld").isFile()) {
@@ -132,6 +139,18 @@ public final class ClientWorldProbe {
             mc.theWorld.setWorldTime(6000L);
             maybeAutoMove(mc);
             maybeVista(mc);
+        }
+        if (new File("voxelhorizon-clearweather").isFile() && mc.theWorld != null) {
+            mc.theWorld.setRainStrength(0.0F);
+            if (mc.theWorld.getWorldInfo() != null) mc.theWorld.getWorldInfo().setRaining(false);
+        }
+        if ((lod1024Mode || lod4096Mode) && !lodRenderDistanceCapped) {
+            lodRenderDistanceCapped = true;
+            int current = mc.gameSettings.renderDistanceChunks;
+            if (current > 8) {
+                mc.gameSettings.renderDistanceChunks = 8;
+                VoxelHorizon.LOG.info("VoxelHorizon LOD: vanilla render distance {} -> 8 chunks", current);
+            }
         }
         if (++ticksInWorld < 40) return;
         if (lod256Mode || lod1024Mode || lod4096Mode) {
@@ -176,7 +195,7 @@ public final class ClientWorldProbe {
         int centerZ = Math.floorDiv(pz, 64);
         if (centerX == lastLod256CenterX && baseY == lastLod256BaseY && centerZ == lastLod256CenterZ) return;
         int grid = lod4096Mode ? 16 : (lod1024Mode ? 8 : 4);
-        int yLayers = grid == 16 ? 2 : LOD_Y_LAYERS;
+        int yLayers = LOD_Y_LAYERS;
         activeLod256Job = new Lod256Job(centerX, baseY, centerZ, px, py, pz, grid, yLayers);
         processLod256(mc);
     }
@@ -195,10 +214,22 @@ public final class ClientWorldProbe {
             job.nextDz = -job.grid / 2;
             job.nextY++;
         }
-        long sampleStart = System.nanoTime();
-        LodSection section = Lod1Sampler
-            .sample(mc.theWorld, (job.centerX + dx) * 64, dy * 64, (job.centerZ + dz) * 64, true);
-        job.sampleNanos += System.nanoTime() - sampleStart;
+        int bx = (job.centerX + dx) * 64;
+        int bz = (job.centerZ + dz) * 64;
+        String ck = key(bx, dy * 64, bz);
+        VoxelizedSection cached = lodCache.get(ck);
+        LodSection section;
+        if (cached != null) {
+            section = new LodSection(bx, dy * 64, bz, new LodMesh(new long[0], 0), 2, cached);
+        } else {
+            long sampleStart = System.nanoTime();
+            section = Lod1Sampler.sampleNoMesh(mc.theWorld, bx, dy * 64, bz, BackendManager.RENDER_BACKEND);
+            job.sampleNanos += System.nanoTime() - sampleStart;
+            if (section.coarse != null) {
+                if (lodCache.size() > 4096) lodCache.clear();
+                lodCache.put(ck, section.coarse);
+            }
+        }
         job.sectionsSampled++;
         job.ticks++;
         job.all.add(section);
@@ -223,11 +254,10 @@ public final class ClientWorldProbe {
             neighbors[3] = coarseAt(byPos, s.baseX, s.baseY - 64, s.baseZ);
             neighbors[4] = coarseAt(byPos, s.baseX, s.baseY, s.baseZ + 64);
             neighbors[5] = coarseAt(byPos, s.baseX, s.baseY, s.baseZ - 64);
-            LodMesh mesh = LodMeshBuilder.build(s.coarse, neighbors);
-            if (mesh.count == 0) continue;
-            rebuilt.add(new LodSection(s.baseX, s.baseY, s.baseZ, mesh, s.scale, s.coarse));
+            if (s.coarse.nonAirCount() == 0) continue;
+            byte[] boundary = boundarySolid(neighbors);
+            rebuilt.add(new LodSection(s.baseX, s.baseY, s.baseZ, s.mesh, s.scale, s.coarse, boundary));
             nonEmpty++;
-            quads += mesh.count;
         }
         job.nonEmpty = nonEmpty;
         job.quadsTotal = quads;
@@ -255,6 +285,27 @@ public final class ClientWorldProbe {
             job.ticks);
     }
 
+    private static byte[] boundarySolid(VoxelizedSection[] neighbors) {
+        byte[] out = new byte[6 * 1024];
+        for (int face = 0; face < 6; face++) {
+            VoxelizedSection n = neighbors[face];
+            if (n == null) continue;
+            for (int a = 0; a < 32; a++) {
+                for (int b = 0; b < 32; b++) {
+                    int x, y, z;
+                    if (face == 0) { x = 0; y = a; z = b; }
+                    else if (face == 1) { x = 31; y = a; z = b; }
+                    else if (face == 2) { x = b; y = 0; z = a; }
+                    else if (face == 3) { x = b; y = 31; z = a; }
+                    else if (face == 4) { x = b; y = a; z = 0; }
+                    else { x = b; y = a; z = 31; }
+                    if (n.getStateId(x, y, z) != 0) out[face * 1024 + a * 32 + b] = 1;
+                }
+            }
+        }
+        return out;
+    }
+
     private static String key(int x, int y, int z) {
         return x + "," + y + "," + z;
     }
@@ -274,10 +325,17 @@ public final class ClientWorldProbe {
     }
 
     private void maybeAutoMove(Minecraft mc) {
-        if (autoMoveTried || !new File("voxelhorizon-automove").isFile() || ticksInWorld < 160) return;
-        autoMoveTried = true;
-        mc.thePlayer.setPosition(mc.thePlayer.posX + 32.0, mc.thePlayer.posY, mc.thePlayer.posZ);
-        VoxelHorizon.LOG.info("VoxelHorizon automove: moved +32 X");
+        if (!new File("voxelhorizon-automove").isFile()) return;
+        if (!autoMoveTried && ticksInWorld >= 160) {
+            autoMoveTried = true;
+            mc.thePlayer.setPosition(mc.thePlayer.posX + 32.0, mc.thePlayer.posY, mc.thePlayer.posZ);
+            VoxelHorizon.LOG.info("VoxelHorizon automove: moved +32 X");
+        }
+        if (!autoMove2Tried && ticksInWorld >= 520) {
+            autoMove2Tried = true;
+            mc.thePlayer.setPosition(mc.thePlayer.posX + 32.0, mc.thePlayer.posY, mc.thePlayer.posZ);
+            VoxelHorizon.LOG.info("VoxelHorizon automove2: moved +32 X");
+        }
     }
 
     private void startJob(int centerX, int baseY, int centerZ, int px, int py, int pz) {

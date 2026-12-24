@@ -48,12 +48,14 @@ public final class ClientLodBackendRenderer {
     private int uTex = -1;
     private boolean shaderFailed;
     private boolean backendLogged;
+    private boolean gpuComputeProbed;
     private boolean lod1Mode;
     private List<LodSection> uploadedSource;
 
     private long fpsWindowStart;
     private int fpsFrames;
     private long lastDrawNanos;
+    private long lastCullLogNanos;
 
     @SubscribeEvent
     public void onRenderWorldLast(RenderWorldLastEvent event) {
@@ -67,6 +69,10 @@ public final class ClientLodBackendRenderer {
                 backend.getName(),
                 backend.isSDLGPU(),
                 backend.getMinGLSLVersion());
+        }
+        if (!gpuComputeProbed) {
+            gpuComputeProbed = true;
+            GpuComputeProbe.run(backend);
         }
 
         List<LodSection> sections = ClientWorldProbe.getRenderSections();
@@ -110,34 +116,44 @@ public final class ClientLodBackendRenderer {
         double skipRadius = (ClientWorldProbe.isLod4096Active() || ClientWorldProbe.isLod1024Active())
             ? Math.max(MIN_LOD1_SKIP_RADIUS, vanillaBlocks - 16.0)
             : MIN_LOD1_SKIP_RADIUS;
+        double vanillaFarBlocks = Minecraft.getMinecraft().gameSettings.renderDistanceChunks * 32.0;
         for (LodSection section : sections) {
+            double cx = section.baseX + 16.0 * section.scale;
+            double cz = section.baseZ + 16.0 * section.scale;
+            double dx = cx - camX;
+            double dz = cz - camZ;
             if (section.scale > 1) {
                 lod1Mode = true;
-                double cx = section.baseX + 16.0 * section.scale;
-                double cz = section.baseZ + 16.0 * section.scale;
-                double dx = cx - camX;
-                double dz = cz - camZ;
                 if (dx * dx + dz * dz < skipRadius * skipRadius) continue;
             }
-            LodMeshBuffer buffer = LodMeshBuffer
-                .pack(section.mesh, section.baseX, section.baseY, section.baseZ, section.scale, lookup);
-            int quads = section.mesh.count;
-            int triangleVertices = quads * 6;
-            FloatBuffer vertices = ByteBuffer.allocateDirect(triangleVertices * FLOATS_PER_VERTEX * 4)
+            boolean far = dx * dx + dz * dz > vanillaFarBlocks * vanillaFarBlocks;
+            int quads;
+            float[] src;
+            GpuLodMesher.Mesh gm = section.coarse == null ? null
+                : GpuLodMesher.mesh(backend, section.coarse, section.baseX, section.baseY, section.baseZ, section.scale, section.boundarySolid);
+            if (gm != null && gm.quads > 0) {
+                quads = gm.quads;
+                src = gm.vertices;
+            } else {
+                LodMeshBuffer buffer = LodMeshBuffer
+                    .pack(section.mesh, section.baseX, section.baseY, section.baseZ, section.scale, lookup);
+                quads = section.mesh.count;
+                src = buffer.vertices;
+            }
+            if (quads <= 0) continue;
+            int quadVertices = quads * 6;
+            int indexCount = 0;
+            FloatBuffer vertices = ByteBuffer.allocateDirect(quadVertices * FLOATS_PER_VERTEX * 4)
                 .order(ByteOrder.nativeOrder())
                 .asFloatBuffer();
-            float[] src = buffer.vertices;
-            for (int q = 0; q < buffer.vertexCount; q += 4) {
-                int a = q * FLOATS_PER_VERTEX;
-                int b = (q + 1) * FLOATS_PER_VERTEX;
-                int c = (q + 2) * FLOATS_PER_VERTEX;
-                int d = (q + 3) * FLOATS_PER_VERTEX;
-                vertices.put(src, a, FLOATS_PER_VERTEX);
+            for (int q = 0; q < quads; q++) {
+                int b = q * 4 * FLOATS_PER_VERTEX;
                 vertices.put(src, b, FLOATS_PER_VERTEX);
-                vertices.put(src, c, FLOATS_PER_VERTEX);
-                vertices.put(src, a, FLOATS_PER_VERTEX);
-                vertices.put(src, c, FLOATS_PER_VERTEX);
-                vertices.put(src, d, FLOATS_PER_VERTEX);
+                vertices.put(src, b + 9, FLOATS_PER_VERTEX);
+                vertices.put(src, b + 18, FLOATS_PER_VERTEX);
+                vertices.put(src, b, FLOATS_PER_VERTEX);
+                vertices.put(src, b + 18, FLOATS_PER_VERTEX);
+                vertices.put(src, b + 27, FLOATS_PER_VERTEX);
             }
             vertices.flip();
 
@@ -154,16 +170,21 @@ public final class ClientLodBackendRenderer {
             backend.vertexAttribPointer(ATTRIB_UV, 2, GL11.GL_FLOAT, false, STRIDE_BYTES, 28L);
             backend.bindBuffer(GL15.GL_ARRAY_BUFFER, 0);
             backend.bindVertexArray(0);
-            batches.add(new Batch(vao, vbo, triangleVertices));
+            float centerX = (float) (section.baseX + 16.0 * section.scale);
+            float centerY = (float) (section.baseY + 16.0 * section.scale);
+            float centerZ = (float) (section.baseZ + 16.0 * section.scale);
+            float radius = (float) (16.0 * section.scale * 1.7320508);
+            batches.add(new Batch(vao, vbo, quadVertices, indexCount, far, centerX, centerY, centerZ, radius));
             totalQuads += quads;
-            vertexCount += triangleVertices;
+            vertexCount += quadVertices;
         }
         VoxelHorizon.LOG.info(
-            "VoxelHorizon lod backend renderer: uploading {} sections ({} quads, {} vertices, {} batches)",
+            "VoxelHorizon lod backend renderer: uploading {} sections ({} quads, {} vertices, {} batches, {} far)",
             sections.size(),
             totalQuads,
             vertexCount,
-            batches.size());
+            batches.size(),
+            batches.stream().filter(b -> b.far).count());
     }
 
     private boolean ensureProgram(RenderBackend backend) {
@@ -258,6 +279,24 @@ public final class ClientLodBackendRenderer {
             (float) -RenderManager.renderPosZ);
         float[] matrix = new float[16];
         mvp.get(matrix);
+        int[] visible = null;
+        if (new File("voxelhorizon-gpucull").isFile()) {
+            int n = batches.size();
+            float[] sec = new float[n * 4];
+            for (int i = 0; i < n; i++) {
+                Batch b = batches.get(i);
+                sec[i * 4] = b.centerX; sec[i * 4 + 1] = b.centerY; sec[i * 4 + 2] = b.centerZ; sec[i * 4 + 3] = b.radius;
+            }
+            visible = GpuFrustumCuller.test(backend, matrix, sec, n);
+            if (visible != null) {
+                int vc = 0; for (int v : visible) vc += v;
+                long now = System.nanoTime();
+                if (now - lastCullLogNanos > 1_000_000_000L) {
+                    lastCullLogNanos = now;
+                    VoxelHorizon.LOG.info("VoxelHorizon gpu frustum culler: visible {}/{}", vc, n);
+                }
+            }
+        }
         FloatBuffer matrixBuffer = ByteBuffer.allocateDirect(64)
             .order(ByteOrder.nativeOrder())
             .asFloatBuffer();
@@ -279,7 +318,20 @@ public final class ClientLodBackendRenderer {
         backend.enable(GL11.GL_BLEND);
         backend.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
         backend.disable(GL11.GL_CULL_FACE);
-        for (Batch batch : batches) {
+        backend.disable(GL11.GL_DEPTH_TEST);
+        for (int bi = 0; bi < batches.size(); bi++) {
+            Batch batch = batches.get(bi);
+            if (!batch.far) continue;
+            if (visible != null && visible[bi] == 0) continue;
+            backend.bindVertexArray(batch.vao);
+            backend.drawArrays(GL11.GL_TRIANGLES, 0, batch.vertexCount);
+        }
+        backend.enable(GL11.GL_DEPTH_TEST);
+        backend.depthFunc(GL11.GL_LEQUAL);
+        for (int bi = 0; bi < batches.size(); bi++) {
+            Batch batch = batches.get(bi);
+            if (batch.far) continue;
+            if (visible != null && visible[bi] == 0) continue;
             backend.bindVertexArray(batch.vao);
             backend.drawArrays(GL11.GL_TRIANGLES, 0, batch.vertexCount);
         }
@@ -309,11 +361,20 @@ public final class ClientLodBackendRenderer {
         final int vao;
         final int vbo;
         final int vertexCount;
+        final boolean far;
+        final int indexCount;
+        final float centerX, centerY, centerZ, radius;
 
-        Batch(int vao, int vbo, int vertexCount) {
+        Batch(int vao, int vbo, int vertexCount, int indexCount, boolean far, float centerX, float centerY, float centerZ, float radius) {
             this.vao = vao;
             this.vbo = vbo;
             this.vertexCount = vertexCount;
+            this.indexCount = indexCount;
+            this.far = far;
+            this.centerX = centerX;
+            this.centerY = centerY;
+            this.centerZ = centerZ;
+            this.radius = radius;
         }
     }
 }

@@ -9,6 +9,7 @@ public final class LodSection {
     public final LodMesh mesh;
     public final int scale;
     public final VoxelizedSection coarse;
+    public final byte[] boundarySolid;
 
     public LodSection(int baseX, int baseY, int baseZ, LodMesh mesh) {
         this(baseX, baseY, baseZ, mesh, 1);
@@ -19,11 +20,16 @@ public final class LodSection {
     }
 
     public LodSection(int baseX, int baseY, int baseZ, LodMesh mesh, int scale, VoxelizedSection coarse) {
+        this(baseX, baseY, baseZ, mesh, scale, coarse, null);
+    }
+
+    public LodSection(int baseX, int baseY, int baseZ, LodMesh mesh, int scale, VoxelizedSection coarse, byte[] boundarySolid) {
         this.baseX = baseX;
         this.baseY = baseY;
         this.baseZ = baseZ;
         this.mesh = mesh;
         this.scale = scale;
         this.coarse = coarse;
+        this.boundarySolid = boundarySolid;
     }
 }

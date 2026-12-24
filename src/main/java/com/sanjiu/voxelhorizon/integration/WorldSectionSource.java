@@ -1,9 +1,9 @@
 package com.sanjiu.voxelhorizon.integration;
 
-import net.minecraft.block.Block;
-import net.minecraft.world.EnumSkyBlock;
 import net.minecraft.world.World;
-import net.minecraft.world.biome.BiomeGenBase;
+import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.chunk.NibbleArray;
+import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 
 import com.sanjiu.voxelhorizon.core.SectionSource;
 
@@ -11,6 +11,7 @@ import com.sanjiu.voxelhorizon.core.SectionSource;
 public final class WorldSectionSource implements SectionSource {
 
     private final World world;
+    private final ExtendedBlockStorage storage;
     private final int baseX, baseY, baseZ;
 
     public WorldSectionSource(World world, int baseX, int baseY, int baseZ) {
@@ -19,32 +20,48 @@ public final class WorldSectionSource implements SectionSource {
         this.baseX = baseX;
         this.baseY = baseY;
         this.baseZ = baseZ;
+        Chunk c = world.getChunkFromChunkCoords(baseX >> 4, baseZ >> 4);
+        ExtendedBlockStorage s = null;
+        if (c != null && !c.isEmpty()) {
+            int sy = baseY >> 4;
+            ExtendedBlockStorage[] arr = c.getBlockStorageArray();
+            if (sy >= 0 && sy < arr.length) s = arr[sy];
+        }
+        this.storage = s;
     }
 
     @Override
     public int getBlockId(int x, int y, int z) {
-        Block block = world.getBlock(baseX + x, baseY + y, baseZ + z);
-        return block == null ? 0 : Block.getIdFromBlock(block) & 0xFFFF;
+        if (storage == null) return 0;
+        int lx = (baseX + x) & 15, ly = (baseY + y) & 15, lz = (baseZ + z) & 15;
+        byte[] lsb = storage.getBlockLSBArray();
+        if (lsb == null) return 0;
+        int id = lsb[(ly << 8) | (lz << 4) | lx] & 255;
+        NibbleArray msb = storage.getBlockMSBArray();
+        if (msb != null) id |= msb.get(lx, ly, lz) << 8;
+        return id & 0xFFFF;
     }
 
     @Override
     public int getMetadata(int x, int y, int z) {
-        return world.getBlockMetadata(baseX + x, baseY + y, baseZ + z) & 0xF;
+        if (storage == null) return 0;
+        int lx = (baseX + x) & 15, ly = (baseY + y) & 15, lz = (baseZ + z) & 15;
+        NibbleArray meta = storage.getMetadataArray();
+        return meta == null ? 0 : meta.get(lx, ly, lz) & 0xF;
     }
 
     @Override
     public int getBiomeId(int x, int z) {
-        BiomeGenBase biome = world.getBiomeGenForCoords(baseX + x, baseZ + z);
-        return biome == null ? 0 : biome.biomeID & 0xFFF;
+        return 0; // LOD rendering does not use biome ids
     }
 
     @Override
     public int getBlockLight(int x, int y, int z) {
-        return world.getSavedLightValue(EnumSkyBlock.Block, baseX + x, baseY + y, baseZ + z) & 0xF;
+        return 0; // LOD shading is face-direction only; lights are not used by the renderer
     }
 
     @Override
     public int getSkyLight(int x, int y, int z) {
-        return world.getSavedLightValue(EnumSkyBlock.Sky, baseX + x, baseY + y, baseZ + z) & 0xF;
+        return 0; // LOD shading is face-direction only; lights are not used by the renderer
     }
 }

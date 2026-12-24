@@ -1,0 +1,8 @@
+[09:05:16] [Client thread/INFO] [voxelhorizon]: VoxelHorizon gpu frustum culler: visible 19/39
+[09:05:16] [Client thread/INFO] [voxelhorizon]: VoxelHorizon gpu frustum culler: visible 19/39
+[09:05:16] [Client thread/INFO] [voxelhorizon]: VoxelHorizon gpu frustum culler: visible 19/39
+[09:05:16] [Client thread/INFO] [voxelhorizon]: VoxelHorizon gpu frustum culler: visible 19/39
+[09:05:16] [Client thread/INFO] [voxelhorizon]: VoxelHorizon gpu frustum culler: visible 19/39
+[09:05:16] [Client thread/INFO] [voxelhorizon]: VoxelHorizon gpu frustum culler: visible 19/39
+[09:05:16] [Client thread/INFO] [voxelhorizon]: VoxelHorizon gpu frustum culler: visible 19/39
+[09:05:16] [Client thread/INFO] [voxelhorizon]: VoxelHorizon gpu frustum culler: visible 19/39
